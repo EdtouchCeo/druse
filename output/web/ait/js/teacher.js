@@ -182,14 +182,23 @@ const currentSlide = () => lesson.slides[state.slide - 1];
 
 function step(d) {
   if (blank) { setBlank(null); return; } // 가린 화면에서 넘기면 먼저 화면을 다시 보인다.
-  if (state.mode === 'textbook') goPage(state.page + d);
-  else goSlide(state.slide + d);
+  if (state.mode === 'textbook') { goPage(state.page + d); return; }
+  // 단계가 있는 장은 장을 넘기기 전에 단계를 먼저 넘긴다(PPT의 누를 때마다 나타나는 애니메이션).
+  if (stage.media.stepBy(d)) { state.step = stage.media.step; renderStep(); sendPresent(); broadcast(); return; }
+  goSlide(state.slide + d, d < 0);
 }
 
-function goSlide(n) {
+function renderStep() {
+  const n = stage.media.steps;
+  $('#count').textContent = `${state.slide} / ${lesson.slides.length}${n ? ` · 단계 ${state.step + 1}/${n}` : ''}`;
+}
+
+// atEnd: 뒤로 넘겨 들어온 장은 마지막 단계부터 보여 준다.
+function goSlide(n, atEnd = false) {
   const next = Math.min(lesson.slides.length, Math.max(1, n));
   if (next === state.slide) return;
   state.slide = next;
+  state.step = atEnd ? Math.max(0, (currentSlide().steps?.length || 1) - 1) : 0;
   const page = currentSlide().textbook?.page;
   if (hasTextbook(lesson, page)) state.page = page;
   render();
@@ -232,8 +241,8 @@ function render() {
     stage.showPage(state.page);
     $('#count').textContent = `교과서 ${state.page}쪽`;
   } else {
-    stage.showSlide(state.slide);
-    $('#count').textContent = `${state.slide} / ${lesson.slides.length}`;
+    stage.showSlide(state.slide, state.step || 0);
+    renderStep();
   }
   renderNotes();
   renderPresenter();
@@ -365,7 +374,7 @@ function updatePresentUi() {
 
 function sendPresent(what = 'state') {
   if (!present.channel) return;
-  if (what === 'state' || what === 'all') present.channel.postMessage({ type: 'state', lesson: lesson.id, mode: state.mode, slide: state.slide, page: state.page, blank });
+  if (what === 'state' || what === 'all') present.channel.postMessage({ type: 'state', lesson: lesson.id, mode: state.mode, slide: state.slide, step: state.step || 0, page: state.page, blank });
   if ((what === 'lab' || what === 'all') && labSnap) present.channel.postMessage({ type: 'lab', snap: labSnap });
   if ((what === 'ink' || what === 'all') && inkState) present.channel.postMessage({ type: 'ink', ink: inkState });
   if ((what === 'media' || what === 'all') && mediaState && mediaState.slide === state.slide) present.channel.postMessage({ type: 'media', ...mediaState });
@@ -464,7 +473,7 @@ function connectionStatus(s) {
 function broadcast() {
   if (!room) return;
   state.seq += 1;
-  room.send({ type: 'state', lesson: lesson.id, mode: state.mode, slide: state.slide, page: state.page, lock: state.lock, preview: state.preview, tutor: state.tutor, seq: state.seq, session: state.session });
+  room.send({ type: 'state', lesson: lesson.id, mode: state.mode, slide: state.slide, step: state.step || 0, page: state.page, lock: state.lock, preview: state.preview, tutor: state.tutor, seq: state.seq, session: state.session });
 }
 
 function onMessage(msg) {

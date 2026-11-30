@@ -152,7 +152,7 @@ async function onMessage(msg) {
   }
   teacher = msg;
   if (teacher.lock) following = true;
-  if (following) own.slide = teacher.slide;
+  if (following) { own.slide = teacher.slide; own.step = teacher.step || 0; }
   render();
 }
 
@@ -201,10 +201,19 @@ function setupLesson(preview) {
 
 function browse(n) {
   if (!teacher || teacher.lock || teacher.mode === 'textbook') return;
+  // 단계가 있는 장은 앞뒤 단추가 단계를 먼저 넘긴다. 목차에서 고른 장은 바로 간다.
+  const d = n - own.slide;
+  if (Math.abs(d) === 1 && stage.media.stepBy(d)) {
+    own.step = stage.media.step;
+    following = own.slide === teacher.slide && own.step === (teacher.step || 0);
+    render();
+    return;
+  }
   const next = Math.min(lesson.slides.length, Math.max(1, n));
   saveMemo(true);
   own.slide = next;
-  following = next === teacher.slide;
+  own.step = d === -1 ? Math.max(0, (lesson.slides[next - 1].steps?.length || 1) - 1) : 0;
+  following = next === teacher.slide && own.step === (teacher.step || 0);
   render();
 }
 
@@ -212,6 +221,7 @@ function followTeacher() {
   saveMemo(true);
   following = true;
   own.slide = teacher.slide;
+  own.step = teacher.step || 0;
   render();
 }
 
@@ -234,7 +244,7 @@ function render() {
     stage.showPage(teacher.page);
     $('#count').textContent = `교과서 ${teacher.page}쪽`;
   } else {
-    stage.showSlide(own.slide);
+    stage.showSlide(own.slide, own.step || 0);
     $('#count').textContent = `${own.slide} / ${lesson.slides.length}${following ? '' : ' · 둘러보는 중'}`;
   }
   $('#stage').classList.toggle('focus-ring', following && !textbookMode);

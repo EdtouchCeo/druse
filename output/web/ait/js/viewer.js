@@ -29,10 +29,12 @@ export function createStage(stage, lesson, inkOptions = {}, mediaOptions = {}) {
   return {
     ink,
     media,
-    showSlide(n) {
+    // step: 누를 때마다 단계가 넘어가는 장에서 보여 줄 단계(0부터). 주지 않으면 지금 단계를 그대로 둔다.
+    showSlide(n, step) {
       const slide = lesson.slides[n - 1];
       if (!slide) return;
       show(slideUrl(lesson, slide), `${n}장. ${slide.title || ''}`, slide);
+      if (Number.isInteger(step)) media.setStep(step);
       [n + 1, n + 2, n - 1].forEach((k) => lesson.slides[k - 1] && preload(slideUrl(lesson, lesson.slides[k - 1])));
     },
     showPage(page) {
@@ -48,6 +50,17 @@ function createMediaLayer(lesson, img, box, layer, { controls = false, onMedia =
   let slide = null;
   let videos = [];
   let applying = false;
+  // 누를 때마다 단계가 넘어가는 장(PPT 애니메이션): 단계별 장 그림을 장 전체에 겹쳐 보여 준다.
+  let frames = [];
+  let step = 0;
+  const stepImg = el('img', { class: 'slide-step', alt: '', decoding: 'async' });
+  Object.assign(stepImg.style, { left: '0', top: '0', right: 'auto', bottom: 'auto', width: '100%', height: '100%', filter: 'none' }); // 무대의 그림 규칙보다 앞선다.
+
+  function setStep(k) {
+    if (!frames.length) { step = 0; return; }
+    step = Math.min(frames.length - 1, Math.max(0, k));
+    stepImg.src = frames[step];
+  }
 
   function layout() {
     const W = img.offsetWidth || box.offsetWidth;
@@ -87,6 +100,13 @@ function createMediaLayer(lesson, img, box, layer, { controls = false, onMedia =
       Object.assign(node.style, style);
       layer.append(node);
     }
+    frames = (next?.steps || []).map((src) => `${lesson.base}/${src}`);
+    step = 0;
+    if (frames.length) {
+      stepImg.src = frames[0];
+      layer.prepend(stepImg);
+      frames.slice(1).forEach((src) => { new Image().src = src; }); // 넘길 때 끊기지 않게 미리 받는다.
+    }
     layer.hidden = !layer.childElementCount;
     layout();
   }
@@ -108,7 +128,17 @@ function createMediaLayer(lesson, img, box, layer, { controls = false, onMedia =
   new ResizeObserver(layout).observe(box);
   img.addEventListener('load', layout);
   layer.hidden = true;
-  return { show, apply, clear: () => show(null) };
+  return {
+    show, apply, clear: () => show(null), setStep,
+    get step() { return step; },
+    get steps() { return frames.length; },
+    // 한 단계 앞뒤로 옮긴다. 더 옮길 단계가 없으면 false(장을 넘길 차례).
+    stepBy(d) {
+      if (!frames.length || step + d < 0 || step + d >= frames.length) return false;
+      setStep(step + d);
+      return true;
+    },
+  };
 }
 
 // 화면을 좌우로 밀어 장을 넘긴다.

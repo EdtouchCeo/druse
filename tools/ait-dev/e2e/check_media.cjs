@@ -1,6 +1,6 @@
 // Dave AIT Class 화면 시험(Playwright). 사용법은 같은 폴더 README.md.
 // 장 위의 움직이는 그림(GIF)과 동영상: 자리 겹치기, 진행 화면 재생을 발표 화면이 따르는지, 학생 화면, 교과서·다른 장에서 지워지는지.
-// 시험 자료: 로컬 미리보기 content의 l02 8장(GIF)과 l03 38장(동영상)에 media가 있어야 한다.
+// 시험 자료: 로컬 미리보기 content의 l02 8장(GIF)과 l03 44장(동영상)에 media가 있어야 한다.
 const OUT_DIR = process.env.AIT_E2E_OUT || require('path').join(require('os').tmpdir(), 'ait-e2e');
 require('fs').mkdirSync(OUT_DIR, { recursive: true });
 const path = require('path');
@@ -58,7 +58,7 @@ const placed = (page, sel, item) => page.evaluate(([sel, item]) => {
   await t2.keyboard.press('0');
   await t2.close();
 
-  // 2. 동영상 (l03 38장): 진행 화면 재생을 발표 화면이 따른다
+  // 2. 동영상 (l03 44장): 진행 화면 재생을 발표 화면이 따른다
   const teacher = await ctx.newPage();
   await teacher.goto(`${BASE}/ait/teach.html?l=ai-basics/u2/l03`);
   await teacher.waitForSelector('#stage img');
@@ -69,8 +69,8 @@ const placed = (page, sel, item) => page.evaluate(([sel, item]) => {
   await present.click('#start').catch(() => {});
   await wait(800);
   await teacher.bringToFront();
-  await goto(teacher, 38);
-  check('l03 on slide 38', (await teacher.textContent('#count')).startsWith('38 /'));
+  await goto(teacher, 44);
+  check('l03 on slide 44', (await teacher.textContent('#count')).startsWith("44 /"));
   await teacher.waitForFunction(() => document.querySelector('#stage video')?.readyState >= 2, null, { timeout: 8000 }).catch(() => {});
   check('teacher video has controls', await teacher.$eval('#stage video', (v) => v.controls && v.readyState >= 2));
   check('present has the same video', await present.$eval('#stage video', (v) => v.controls).catch(() => false));
@@ -79,7 +79,7 @@ const placed = (page, sel, item) => page.evaluate(([sel, item]) => {
   await present.mouse.click(pv.x, pv.y);
   await wait(900);
   check('present click plays the video', await present.$eval('#stage video', (x) => !x.paused));
-  check('present click does not turn the slide', (await teacher.textContent('#count')).startsWith('38 /'));
+  check('present click does not turn the slide', (await teacher.textContent('#count')).startsWith("44 /"));
   check('teacher follows present', await teacher.$eval('#stage video', (x) => !x.paused && x.muted));
   await present.mouse.click(pv.x, pv.y);
   await wait(600);

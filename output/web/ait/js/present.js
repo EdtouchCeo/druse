@@ -42,7 +42,7 @@ function onMessage(msg) {
     $('#layout').classList.toggle('with-lab', lab);
     $('#lab').hidden = !lab;
     if (msg.mode === 'textbook') stage.showPage(msg.page);
-    else stage.showSlide(msg.slide);
+    else stage.showSlide(msg.slide, msg.step || 0);
     $('#blank').hidden = !msg.blank;
     $('#blank').className = `blank ${msg.blank || ''}`;
   } else if (msg.type === 'talk') {
