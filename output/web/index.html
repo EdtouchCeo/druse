@@ -173,34 +173,33 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
     /* Only the strategy landing screen uses this task selection layout. */
-    body:has(#tab-strategy.active) { background:#fff; }
-    #tab-strategy { background:#fff; color:#262626; font-size:16px; line-height:1.7; }
-    #tab-strategy .strategy-page-title { display:block; margin:0 0 28px; padding:0; border:0; font-size:28px; font-weight:700; line-height:1.4; letter-spacing:-.03em; color:#171717; }
-    #tab-strategy .strategy-task { display:grid; grid-template-columns:minmax(0,1fr) 208px; align-items:start; gap:40px; margin:0; padding:28px 0; border:0; border-radius:0; box-shadow:none; background:transparent; }
-    #tab-strategy .strategy-task:first-of-type { padding-top:0; }
-    #tab-strategy .strategy-task + .strategy-task { border-top:1px solid #d4d4d4; }
-    #tab-strategy .strategy-task h3 { margin:0 0 10px; padding:0; border:0; font-size:20px; font-weight:700; line-height:1.5; letter-spacing:-.025em; color:#171717; }
-    #tab-strategy .strategy-task p { margin:0; font-size:16px; line-height:1.7; color:#262626; }
-    #tab-strategy h2, #tab-strategy h3, #tab-strategy p, #tab-strategy a { word-break:keep-all; overflow-wrap:anywhere; }
-    #tab-strategy .strategy-task .strategy-storage-note { margin-top:10px; color:#404040; }
-    #tab-strategy .strategy-task-actions { display:flex; flex-direction:column; align-items:stretch; gap:8px; }
-    #tab-strategy .strategy-task .strategy-condition { font-size:14px; text-align:center; color:#404040; }
-    #tab-strategy .strategy-primary, #tab-strategy .strategy-download { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:10px 18px; border:1px solid var(--primary); border-radius:5px; font-size:16px; font-weight:600; line-height:1.5; text-decoration:none; text-align:center; }
-    #tab-strategy .strategy-primary { background:var(--primary); color:#fff; }
-    #tab-strategy .strategy-primary:hover { background:#203f76; border-color:#203f76; text-decoration:none; }
-    #tab-strategy .strategy-download { background:#fff; color:var(--primary); }
-    #tab-strategy .strategy-download:hover { border-color:#203f76; color:#203f76; text-decoration:none; }
-    #tab-strategy .strategy-guide-link, #tab-strategy .strategy-access-link { display:inline-flex; align-items:center; min-height:44px; color:var(--primary); font-size:16px; text-decoration:underline; text-underline-offset:4px; }
-    #tab-strategy .strategy-guide-link { align-self:center; }
-    #tab-strategy .strategy-access { margin-top:4px; }
-    #tab-strategy a { transition:none; }
-    #tab-strategy a:focus-visible { outline:3px solid #1e40af; outline-offset:4px; }
+    #sub-strategy { background:#fff; color:#262626; font-size:16px; line-height:1.7; }
+    #sub-strategy .strategy-page-title { display:block; margin:0 0 28px; padding:0; border:0; font-size:28px; font-weight:700; line-height:1.4; letter-spacing:-.03em; color:#171717; }
+    #sub-strategy .strategy-task { display:grid; grid-template-columns:minmax(0,1fr) 208px; align-items:start; gap:40px; margin:0; padding:28px 0; border:0; border-radius:0; box-shadow:none; background:transparent; }
+    #sub-strategy .strategy-task:first-of-type { padding-top:0; }
+    #sub-strategy .strategy-task + .strategy-task { border-top:1px solid #d4d4d4; }
+    #sub-strategy .strategy-task h3 { margin:0 0 10px; padding:0; border:0; font-size:20px; font-weight:700; line-height:1.5; letter-spacing:-.025em; color:#171717; }
+    #sub-strategy .strategy-task p { margin:0; font-size:16px; line-height:1.7; color:#262626; }
+    #sub-strategy h2, #sub-strategy h3, #sub-strategy p, #sub-strategy a { word-break:keep-all; overflow-wrap:anywhere; }
+    #sub-strategy .strategy-task .strategy-storage-note { margin-top:10px; color:#404040; }
+    #sub-strategy .strategy-task-actions { display:flex; flex-direction:column; align-items:stretch; gap:8px; }
+    #sub-strategy .strategy-task .strategy-condition { font-size:14px; text-align:center; color:#404040; }
+    #sub-strategy .strategy-primary, #sub-strategy .strategy-download { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:10px 18px; border:1px solid var(--primary); border-radius:5px; font-size:16px; font-weight:600; line-height:1.5; text-decoration:none; text-align:center; }
+    #sub-strategy .strategy-primary { background:var(--primary); color:#fff; }
+    #sub-strategy .strategy-primary:hover { background:#203f76; border-color:#203f76; text-decoration:none; }
+    #sub-strategy .strategy-download { background:#fff; color:var(--primary); }
+    #sub-strategy .strategy-download:hover { border-color:#203f76; color:#203f76; text-decoration:none; }
+    #sub-strategy .strategy-guide-link, #sub-strategy .strategy-access-link { display:inline-flex; align-items:center; min-height:44px; color:var(--primary); font-size:16px; text-decoration:underline; text-underline-offset:4px; }
+    #sub-strategy .strategy-guide-link { align-self:center; }
+    #sub-strategy .strategy-access { margin-top:4px; }
+    #sub-strategy a { transition:none; }
+    #sub-strategy a:focus-visible { outline:3px solid #1e40af; outline-offset:4px; }
     @media(max-width:760px) {
-      #tab-strategy .strategy-page-title { margin-bottom:24px; }
-      #tab-strategy .strategy-task { grid-template-columns:minmax(0,1fr); gap:18px; padding:24px 0; }
-      #tab-strategy .strategy-task-actions { width:100%; }
-      #tab-strategy .strategy-task .strategy-condition { text-align:left; }
-      #tab-strategy .strategy-access { margin-top:0; }
+      #sub-strategy .strategy-page-title { margin-bottom:24px; }
+      #sub-strategy .strategy-task { grid-template-columns:minmax(0,1fr); gap:18px; padding:24px 0; }
+      #sub-strategy .strategy-task-actions { width:100%; }
+      #sub-strategy .strategy-task .strategy-condition { text-align:left; }
+      #sub-strategy .strategy-access { margin-top:0; }
     }
 
     /* ===== 카드 컴포넌트 ===== */
@@ -788,7 +787,6 @@
     <button class="tab-btn active" onclick="switchTab('school', this)">🏫 학교 소개</button>
     <button class="tab-btn" onclick="switchTab('teacher', this)">📋 업무 매뉴얼</button>
     <button class="tab-btn" onclick="switchTab('student', this)">🎒 학생·학부모 안내</button>
-    <button class="tab-btn" id="tab-btn-strategy" aria-controls="tab-strategy" onclick="switchTab('strategy', this)">🧭 학종 전략</button>
     <button class="tab-btn" onclick="switchTab('calendar', this)">📅 학사일정</button>
     <button class="tab-btn" id="tab-btn-photos" onclick="switchTab('photos', this); if (window.drPhotosInit) drPhotosInit();">📸 교육활동 사진</button>
     <button class="tab-btn" id="tab-btn-ai" onclick="switchTab('ai', this)">⭐ 샛별AI</button>
@@ -1025,6 +1023,7 @@
     <button class="sub-nav-btn" onclick="switchSub('sub-growth', this)">🌱 성장이 드러나는 기록</button>
     <button class="sub-nav-btn" onclick="switchSub('sub-check', this)">🔍 학생부 교차점검</button>
     <button class="sub-nav-btn" onclick="switchSub('sub-univ-data', this)">🎓 대입전형자료 온라인 제공</button>
+    <button class="sub-nav-btn" onclick="switchSub('sub-hakjeok', this)">🚪 학적 변동(전출) 처리</button>
   </div>
 </div>
 
@@ -1033,6 +1032,7 @@
   <div class="sub-nav">
     <button class="sub-nav-btn" onclick="switchSub('sub-eval-plan', this)">🗓️ 교수학습·평가 운영 계획</button>
     <button class="sub-nav-btn" onclick="switchSub('sub-exam', this)">📝 정기시험 감독</button>
+    <button class="sub-nav-btn" onclick="switchSub('sub-suneung', this)">🏫 수능시험장 설치</button>
     <button class="sub-nav-btn" onclick="switchSub('sub-grading', this)">📑 시험 출제·성적 처리</button>
     <button class="sub-nav-btn" onclick="switchSub('sub-exam-guide', this)">✍️ 출제 유의사항</button>
     <button class="sub-nav-btn" onclick="switchSub('sub-grade', this)">📊 성적처리 선행작업</button>
@@ -2294,6 +2294,316 @@
 </div>
 
 <!-- ===== 3-2. 전입생 수행평가 및 세특 ===== -->
+<!-- ===== 학적 변동 학생 업무 처리 ===== -->
+<div class="sub-panel" id="sub-hakjeok">
+<style>
+  #sub-hakjeok{--hj-navy:#1e3a6b;--hj-ink:#1f2a44;--hj-soft:#52607a;--hj-line:#e2e8f0;--hj-tint:#f3f6fb;--hj-gold:#e8a020;font-size:17px;line-height:1.75;color:var(--hj-ink);word-break:keep-all;overflow-wrap:anywhere;}
+  #sub-hakjeok img{display:block;max-width:100%;}
+  #sub-hakjeok p{margin:0;}
+  #sub-hakjeok ul{margin:0;padding-left:20px;}
+  #sub-hakjeok li{margin:3px 0;}
+  #sub-hakjeok .hj-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 16px;padding:30px 28px 0 36px;overflow:hidden;border-radius:16px;background:linear-gradient(135deg,#1e3a6b 0%,var(--primary) 60%,var(--primary-light) 100%);color:#fff;}
+  #sub-hakjeok .hj-hero-copy{padding-bottom:30px;min-width:0;}
+  #sub-hakjeok .hj-eyebrow{display:inline-block;margin-bottom:10px;padding:2px 10px;border:1px solid rgba(232,160,32,.6);border-radius:999px;background:rgba(255,255,255,.12);color:#f6d48e;font-size:.8rem;font-weight:600;}
+  #sub-hakjeok .hj-hero h2{margin:0;color:#fff;font-size:1.8rem;line-height:1.35;font-weight:700;letter-spacing:-.02em;}
+  #sub-hakjeok .hj-hero p{margin-top:8px;color:#dbe6ff;font-size:1.02rem;max-width:36em;}
+  #sub-hakjeok .hj-hero img{flex:none;height:170px;width:auto;}
+  #sub-hakjeok .hj-toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+  #sub-hakjeok .hj-toc button{min-height:40px;padding:6px 14px;border:1px solid var(--hj-line);border-radius:999px;background:var(--surface);color:var(--hj-navy);font:inherit;font-size:15px;font-weight:600;cursor:pointer;}
+  #sub-hakjeok .hj-toc button:hover{border-color:var(--primary-light);background:#f8fbff;}
+  #sub-hakjeok button:focus-visible,#sub-hakjeok input:focus-visible{outline:3px solid var(--hj-gold);outline-offset:2px;}
+  #sub-hakjeok .hj-asof{margin:0 0 20px;font-size:14px;color:#64748b;}
+  #sub-hakjeok .hj-sec{margin:0 0 20px;padding:28px;border:1px solid var(--hj-line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-sm);scroll-margin-top:90px;}
+  #sub-hakjeok .hj-sec-head{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+  #sub-hakjeok .hj-num{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:var(--hj-navy);color:#fff;font-weight:700;font-size:15px;}
+  #sub-hakjeok .hj-sec h3{margin:0;font-size:1.35rem;line-height:1.45;font-weight:700;letter-spacing:-.02em;color:var(--hj-navy);}
+  #sub-hakjeok .hj-intro{margin:0 0 20px 44px;color:var(--hj-soft);max-width:60em;}
+  #sub-hakjeok .hj-sub{margin:26px 0 10px;font-size:1.08rem;font-weight:700;color:var(--hj-navy);}
+  #sub-hakjeok .hj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;}
+  #sub-hakjeok .hj-grid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));}
+  #sub-hakjeok .hj-card{padding:20px;border:1px solid var(--hj-line);border-radius:14px;background:#f8fafc;}
+  #sub-hakjeok .hj-card h4{margin:0 0 6px;font-size:1.05rem;font-weight:700;color:var(--hj-navy);line-height:1.45;}
+  #sub-hakjeok .hj-card p,#sub-hakjeok .hj-card li{color:#3c4a63;font-size:16.5px;}
+  #sub-hakjeok .hj-tag{display:inline-block;margin-bottom:8px;padding:1px 9px;border-radius:999px;background:#e6edf8;color:var(--primary);font-size:13px;font-weight:700;}
+  #sub-hakjeok .hj-card.warn{border:2px solid #f3d79c;background:#fffaf0;}
+  #sub-hakjeok .hj-card.warn .hj-tag{background:var(--hj-gold);color:#fff;}
+  #sub-hakjeok .hj-who{display:block;margin-top:10px;padding-top:8px;border-top:1px dashed var(--hj-line);font-size:14.5px;color:var(--hj-soft);}
+  #sub-hakjeok .hj-who b{color:var(--hj-navy);}
+  /* 일정 흐름 */
+  #sub-hakjeok .hj-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin:4px 0 0;padding:0;list-style:none;}
+  #sub-hakjeok .hj-flow li{position:relative;margin:0;padding:18px 16px;border-radius:14px;background:var(--hj-tint);border:1px solid #d6e0ef;text-align:center;}
+  #sub-hakjeok .hj-flow li:not(:last-child)::after{content:"";position:absolute;top:50%;right:-22px;width:16px;height:16px;border-top:3px solid var(--primary-light);border-right:3px solid var(--primary-light);transform:translateY(-50%) rotate(45deg);}
+  #sub-hakjeok .hj-flow .when{display:block;font-size:13.5px;font-weight:700;color:var(--primary);margin-bottom:4px;}
+  #sub-hakjeok .hj-flow strong{display:block;font-size:1.02rem;color:var(--hj-navy);line-height:1.45;}
+  #sub-hakjeok .hj-flow small{display:block;margin-top:6px;font-size:15px;color:#52607a;line-height:1.55;}
+  #sub-hakjeok .hj-flow li.last{background:#fff7e6;border-color:#f3d79c;}
+  #sub-hakjeok .hj-flow li.last .when{color:#a16207;}
+  /* 단계 카드 */
+  #sub-hakjeok .hj-step{position:relative;padding-top:52px;}
+  #sub-hakjeok .hj-step::before{content:attr(data-step);position:absolute;top:18px;left:20px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;font-size:14px;font-weight:700;}
+  /* 표 */
+  #sub-hakjeok .hj-table-wrap{border:1px solid var(--hj-line);border-radius:12px;overflow:hidden;}
+  #sub-hakjeok .hj-table{width:100%;border-collapse:collapse;font-size:16px;}
+  #sub-hakjeok .hj-table th{text-align:left;padding:10px 12px;background:#eef2f7;color:var(--hj-navy);font-weight:700;border-bottom:1px solid var(--hj-line);text-transform:none;}
+  #sub-hakjeok .hj-table td{padding:12px;border-bottom:1px solid var(--hj-line);vertical-align:top;}
+  #sub-hakjeok .hj-table tr:last-child td{border-bottom:0;}
+  /* 체크리스트 */
+  #sub-hakjeok .hj-check{margin:0;padding:0;list-style:none;}
+  #sub-hakjeok .hj-check li{margin:0;border-bottom:1px solid var(--hj-line);}
+  #sub-hakjeok .hj-check li:last-child{border-bottom:0;}
+  #sub-hakjeok .hj-check label{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 4px;cursor:pointer;}
+  #sub-hakjeok .hj-check input{width:22px;height:22px;margin-top:3px;accent-color:var(--primary);}
+  #sub-hakjeok .hj-check strong{color:var(--hj-navy);}
+  #sub-hakjeok .hj-check span small{display:block;color:var(--hj-soft);font-size:16px;}
+  #sub-hakjeok .hj-check li.done strong{color:#166534;}
+  #sub-hakjeok .hj-check-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;padding:10px 14px;border-radius:10px;background:var(--hj-tint);}
+  #sub-hakjeok .hj-check-bar b{color:var(--hj-navy);}
+  #sub-hakjeok .hj-check-bar button{min-height:36px;padding:4px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--hj-navy);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;}
+  #sub-hakjeok .hj-note{margin-top:14px;padding:12px 16px;border-left:4px solid var(--hj-gold);border-radius:0 10px 10px 0;background:#fffaf0;color:#5b4a1f;font-size:16.5px;}
+  #sub-hakjeok .hj-end{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:8px;padding:28px 28px 0 36px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#1e3a6b 0%,var(--primary) 70%);color:#fff;}
+  #sub-hakjeok .hj-end-copy{padding-bottom:28px;}
+  #sub-hakjeok .hj-end strong{display:block;font-size:1.3rem;line-height:1.5;letter-spacing:-.02em;}
+  #sub-hakjeok .hj-end p{margin-top:8px;color:#dbe6ff;}
+  #sub-hakjeok .hj-end img{flex:none;height:150px;width:auto;}
+  @media (max-width:760px){
+    #sub-hakjeok .hj-flow{grid-template-columns:1fr;gap:26px;}
+    #sub-hakjeok .hj-flow li:not(:last-child)::after{top:auto;bottom:-21px;right:50%;transform:translateX(50%) rotate(135deg);}
+  }
+  @media (max-width:640px){
+    #sub-hakjeok .hj-hero{padding:22px 16px 0 20px;}
+    #sub-hakjeok .hj-hero h2{font-size:1.4rem;}
+    #sub-hakjeok .hj-hero img{height:120px;}
+    #sub-hakjeok .hj-sec{padding:20px 16px;}
+    #sub-hakjeok .hj-intro{margin-left:0;}
+    #sub-hakjeok .hj-end{padding:22px 16px 0 20px;}
+    #sub-hakjeok .hj-end img{height:110px;}
+    #sub-hakjeok .hj-table{font-size:16px;}
+    #sub-hakjeok .hj-table thead{display:none;}
+    #sub-hakjeok .hj-table,#sub-hakjeok .hj-table tbody,#sub-hakjeok .hj-table tr,#sub-hakjeok .hj-table td{display:block;width:100%;}
+    #sub-hakjeok .hj-table tr{padding:10px 0;border-bottom:1px solid var(--hj-line);}
+    #sub-hakjeok .hj-table tr:last-child{border-bottom:0;}
+    #sub-hakjeok .hj-table td{border:0;padding:3px 14px;}
+    #sub-hakjeok .hj-table td:first-child{font-weight:700;color:var(--hj-navy);}
+  }
+</style>
+<style>
+  #sub-hakjeok .hj-say{display:block;width:fit-content;max-width:100%;margin:8px 0;padding:9px 14px;border-radius:12px;background:#e8effa;border:1px solid #c9d8f0;color:#1e3a6b;font-weight:700;font-size:16.5px;line-height:1.6;}
+  #sub-hakjeok .hj-say.bad{background:#f8f1f1;border-color:#ebcaca;color:#7f1d1d;}
+  #sub-hakjeok .hj-label{display:block;margin-top:12px;font-size:14px;font-weight:700;color:var(--hj-soft);}
+  #sub-hakjeok .hj-path{display:inline-block;padding:1px 8px;border-radius:6px;background:#eef2f7;color:#24324d;font-size:15.5px;font-weight:600;}
+  #sub-hakjeok .hj-who-chip{display:inline-block;padding:1px 10px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap;}
+  #sub-hakjeok .hj-who-chip.me{background:var(--hj-navy);color:#fff;}
+  #sub-hakjeok .hj-who-chip.other{background:#fff3d6;color:#8a5a00;border:1px solid #f3d79c;}
+  /* 결재 라인 */
+  #sub-hakjeok .hj-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 0;padding:0;list-style:none;}
+  #sub-hakjeok .hj-line li{margin:0;padding:10px 16px;border-radius:10px;background:var(--hj-tint);border:1px solid #d6e0ef;font-weight:700;color:var(--hj-navy);text-align:center;line-height:1.4;}
+  #sub-hakjeok .hj-line li small{display:block;font-size:13px;font-weight:600;color:var(--hj-soft);}
+  #sub-hakjeok .hj-line li.me{background:var(--hj-navy);color:#fff;border-color:var(--hj-navy);}
+  #sub-hakjeok .hj-line li.me small{color:#dbe6ff;}
+  #sub-hakjeok .hj-line b{color:var(--primary-light);font-size:22px;line-height:1;}
+  #sub-hakjeok .hj-line li.view{background:#fff7e6;border-color:#f3d79c;color:#8a5a00;}
+  /* 결재문 예시 */
+  #sub-hakjeok .hj-doc{padding:22px 24px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;box-shadow:0 2px 0 #e2e8f0;}
+  #sub-hakjeok .hj-doc .ex{display:inline-block;margin-bottom:10px;padding:1px 9px;border-radius:999px;background:#f1f5f9;color:var(--hj-soft);font-size:13px;font-weight:700;}
+  #sub-hakjeok .hj-doc p{margin:0 0 8px;}
+  #sub-hakjeok .hj-doc table{width:100%;margin:8px 0 12px;border-collapse:collapse;font-size:15.5px;}
+  #sub-hakjeok .hj-doc th,#sub-hakjeok .hj-doc td{padding:7px 8px;border:1px solid #94a3b8;text-align:center;white-space:nowrap;}
+  #sub-hakjeok .hj-doc th{background:#f1f5f9;font-weight:700;text-transform:none;}
+  #sub-hakjeok .hj-doc-wrap{overflow-x:auto;}
+  #sub-hakjeok .hj-link{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:8px 18px;border-radius:10px;background:var(--hj-gold);color:#1e293b;font-weight:700;text-decoration:none;}
+  @media (max-width:640px){
+    #sub-hakjeok .hj-line{flex-direction:column;align-items:stretch;}
+    #sub-hakjeok .hj-line b{text-align:center;transform:rotate(90deg);}
+    #sub-hakjeok .hj-doc{padding:16px 14px;}
+    #sub-hakjeok .hj-doc table{font-size:15px;}
+  }
+</style>
+
+  <div class="hj-hero">
+    <div class="hj-hero-copy">
+      <span class="hj-eyebrow">학생부&amp;나이스 · 학적</span>
+      <h2>학적 변동 학생 업무 처리</h2>
+      <p>반 학생이 전출할 때 담임선생님이 할 일입니다. 생활기록부를 영역별로 마무리하고, 서류를 학적 담당에게 낸 뒤, 전출일 당일에 내부결재를 올립니다.</p>
+    </div>
+    <img src="img/daeryuni/pose_mentor.webp" alt="" loading="lazy">
+  </div>
+
+  <nav class="hj-toc" aria-label="이 페이지의 목차">
+    <button type="button" onclick="document.getElementById('hj-flow').scrollIntoView({behavior:'smooth',block:'start'})">전체 흐름</button>
+    <button type="button" onclick="document.getElementById('hj-record').scrollIntoView({behavior:'smooth',block:'start'})">생활기록부 정리</button>
+    <button type="button" onclick="document.getElementById('hj-submit').scrollIntoView({behavior:'smooth',block:'start'})">서류 제출</button>
+    <button type="button" onclick="document.getElementById('hj-approval').scrollIntoView({behavior:'smooth',block:'start'})">내부결재</button>
+    <button type="button" onclick="document.getElementById('hj-checklist').scrollIntoView({behavior:'smooth',block:'start'})">체크리스트</button>
+  </nav>
+  <p class="hj-asof">출처: 2026 학생 전출 내부결재 샘플과 생활기록부 정리 절차. 선생님 이름은 성만 표시합니다(예: 홍OO). 전입생 처리는 <a href="#teacher/transfer">전입생 수행평가 및 세특</a>을 보세요.</p>
+
+  <!-- 1. 전체 흐름 -->
+  <section class="hj-sec" id="hj-flow">
+    <div class="hj-sec-head"><span class="hj-num">1</span><h3>전출은 네 단계로 처리합니다</h3></div>
+    <p class="hj-intro">생활기록부 입력과 서류 제출이 끝나야 결재를 올릴 수 있습니다. 전출일이 정해지면 바로 시작하세요.</p>
+    <ol class="hj-flow" aria-label="전출 처리 순서">
+      <li><span class="when">전출일 확정</span><strong>생활기록부 정리</strong><small>학적, 출결, 창체, 교과, 행특, PAPS</small></li>
+      <li><span class="when">입력 완료 후</span><strong>서류 출력·제출</strong><small>생활기록부·건강기록부 각 1부를 양면으로</small></li>
+      <li><span class="when">학적 담당 확인</span><strong>오류 수정</strong><small>오류가 있으면 학적 담당이 수정을 요청</small></li>
+      <li class="last"><span class="when">전출일 당일</span><strong>내부결재 상신</strong><small>담임 → 교무 → 행정실장(협조) → 교감 → 교장</small></li>
+    </ol>
+  </section>
+
+  <!-- 2. 생활기록부 정리 -->
+  <section class="hj-sec" id="hj-record">
+    <div class="hj-sec-head"><span class="hj-num">2</span><h3>생활기록부는 영역마다 입력하는 사람이 다릅니다</h3></div>
+    <p class="hj-intro">담임선생님이 직접 입력하는 영역과 다른 선생님께 부탁하는 영역을 나눠 챙깁니다. 다른 선생님이 입력한 영역도 담임선생님이 마지막에 확인합니다.</p>
+
+    <div class="hj-grid two">
+      <div class="hj-card hj-step" data-step="1">
+        <h4>학적사항 특기사항 <span class="hj-who-chip me">담임</span></h4>
+        <p><span class="hj-path">나이스 › 학적 › 기본학적관리 › 기본신상관리 › 학적사항</span>에서 학적 특기사항란에 입력합니다.</p>
+        <span class="hj-label">이렇게 씁니다</span>
+        <span class="hj-say">2026.00.00. OOO으로 인한 전출</span>
+        <span class="hj-label">입력하지 않습니다</span>
+        <span class="hj-say bad">[학적사항]의 변동 사유, 관련 학교명</span>
+      </div>
+      <div class="hj-card hj-step" data-step="2">
+        <h4>출결상황 수업일수 <span class="hj-who-chip me">담임</span></h4>
+        <p>학교일지에 기록된 수업일수를 확인해 출결을 마감합니다.</p>
+      </div>
+    </div>
+
+    <p class="hj-sub">3. 창의적 체험활동: 시간과 특기사항</p>
+    <div class="hj-grid">
+      <div class="hj-card">
+        <span class="hj-tag">자율</span>
+        <h4>담임이 입력 <span class="hj-who-chip me">담임</span></h4>
+        <p>창체 연간 계획을 참고해 시간과 특기사항을 입력합니다.</p>
+      </div>
+      <div class="hj-card">
+        <span class="hj-tag">진로</span>
+        <h4>상의 후 담임이 입력 <span class="hj-who-chip me">담임</span></h4>
+        <p>장OO 선생님과 상의해 시간과 특기사항을 입력합니다.</p>
+      </div>
+      <div class="hj-card">
+        <span class="hj-tag">동아리</span>
+        <h4>동아리 담당이 입력 <span class="hj-who-chip other">동아리 교사</span></h4>
+        <p>담임선생님이 해당 동아리 선생님께 입력을 부탁합니다.</p>
+        <p class="hj-who"><b>담당을 모르면</b> 최OO(B) 선생님(창체 동아리·자율동아리)께 문의</p>
+      </div>
+    </div>
+    <p class="hj-note"><strong>자율, 진로, 동아리 특기사항은 영역마다 최소 1줄은 꼭 입력합니다.</strong></p>
+
+    <p class="hj-sub">나머지 영역</p>
+    <div class="hj-grid">
+      <div class="hj-card hj-step" data-step="4">
+        <h4>교과학습발달상황 <span class="hj-who-chip other">교과 교사</span></h4>
+        <p>과목별 세부능력 및 특기사항과 수행평가 등 성적은 담당 교과 선생님이 입력합니다. 담임선생님은 입력됐는지 확인합니다.</p>
+      </div>
+      <div class="hj-card hj-step" data-step="5">
+        <h4>행동특성 및 종합의견 <span class="hj-who-chip me">담임</span></h4>
+        <p>담임선생님이 입력합니다.</p>
+      </div>
+      <div class="hj-card hj-step" data-step="6">
+        <h4>PAPS <span class="hj-who-chip me">담임</span></h4>
+        <p>학년 담당 체육 선생님께 자료를 받아 담임선생님이 입력합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 서류 제출 -->
+  <section class="hj-sec" id="hj-submit">
+    <div class="hj-sec-head"><span class="hj-num">3</span><h3>입력이 끝나면 서류 두 가지를 학적 담당에게 냅니다</h3></div>
+    <p class="hj-intro">내부결재에 붙일 서류입니다. 결재를 올리기 전에 반드시 내야 합니다.</p>
+    <div class="hj-grid two">
+      <div class="hj-card">
+        <span class="hj-tag">별첨 1</span>
+        <h4>학교생활기록부 1부</h4>
+        <p>양면으로 출력합니다.</p>
+      </div>
+      <div class="hj-card">
+        <span class="hj-tag">별첨 2</span>
+        <h4>건강기록부 1부</h4>
+        <p>양면으로 출력합니다.</p>
+      </div>
+    </div>
+    <div class="hj-grid two" style="margin-top:14px">
+      <div class="hj-card warn">
+        <span class="hj-tag">제출 위치</span>
+        <h4>학적 담당 박OO 선생님 책상</h4>
+        <p>학적 담당이 확인하고, 오류가 있으면 수정을 요청합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 내부결재 -->
+  <section class="hj-sec" id="hj-approval">
+    <div class="hj-sec-head"><span class="hj-num">4</span><h3>결재는 전출일 당일 날짜로 올립니다</h3></div>
+    <p class="hj-intro">담임선생님이 기안해 내부결재로 상신합니다.</p>
+
+    <p class="hj-sub">결재 경로</p>
+    <ol class="hj-line" aria-label="결재 경로: 담임, 교무, 행정실장 협조, 교감, 교장, 학적 담당 공람">
+      <li class="me">담임<small>기안</small></li><b aria-hidden="true">→</b>
+      <li>교무</li><b aria-hidden="true">→</b>
+      <li>행정실장<small>협조</small></li><b aria-hidden="true">→</b>
+      <li>교감</li><b aria-hidden="true">→</b>
+      <li>교장</li>
+      <li class="view">박OO<small>공람</small></li>
+    </ol>
+
+    <p class="hj-sub">기안문 예시</p>
+    <div class="hj-doc">
+      <span class="ex">예시(가상의 내용)</span>
+      <p><strong>제목: 학생 전출</strong></p>
+      <p>○○과-○○○○○(2026.○○.○○.)에 의거 다음 학생을 전출시키고자 합니다.</p>
+      <div class="hj-doc-wrap">
+        <table>
+          <thead><tr><th>성명</th><th>학년-반-번호</th><th>생년월일</th><th>사유</th><th>전출일자</th></tr></thead>
+          <tbody><tr><td>홍길동</td><td>1-1-1</td><td>2010.01.01.</td><td>○○○으로 인한 전출</td><td>2026.○○.○○.</td></tr></tbody>
+        </table>
+      </div>
+      <p>붙임 1. 학교생활기록부 1부.<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2. 건강기록부 1부.&nbsp; 끝.</p>
+    </div>
+    <p class="hj-note">근거 공문 번호와 날짜, 학생 정보, 사유, 전출일자는 실제 내용으로 바꿉니다. 결재 날짜는 전출일과 같아야 합니다.</p>
+  </section>
+
+  <!-- 5. 체크리스트 -->
+  <section class="hj-sec" id="hj-checklist">
+    <div class="hj-sec-head"><span class="hj-num">5</span><h3>결재 전에 체크리스트로 확인합니다</h3></div>
+    <p class="hj-intro">표시한 항목은 이 기기의 브라우저에만 남고 다른 선생님이나 학교와 공유되지 않습니다. 학생이 바뀌면 표시를 모두 지우고 다시 씁니다.</p>
+    <div class="hj-check-bar"><span>완료 <b id="hj-check-count">0</b> / 9</span><button type="button" onclick="hjCheckReset()">표시 모두 지우기</button></div>
+    <ul class="hj-check" id="hj-check-list">
+      <li><label><input type="checkbox"><span><strong>학적사항 특기사항</strong><small>"2026.00.00. OOO으로 인한 전출" 형식. 변동 사유·관련 학교명은 입력하지 않았습니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>출결 수업일수</strong><small>학교일지의 수업일수로 출결을 마감했습니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>창체 자율</strong><small>연간 계획에 맞춘 시간과 특기사항 1줄 이상</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>창체 진로</strong><small>장OO 선생님과 상의한 시간과 특기사항 1줄 이상</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>창체 동아리</strong><small>동아리 선생님이 시간과 특기사항 1줄 이상 입력</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>교과학습발달상황</strong><small>과목별 세특과 수행평가 등 성적 입력 확인</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>행동특성 및 종합의견</strong><small>담임선생님 입력</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>PAPS</strong><small>학년 담당 체육 선생님 자료로 입력</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>서류 제출</strong><small>생활기록부·건강기록부 각 1부(양면)를 학적 담당 박OO 선생님 책상에 올렸습니다.</small></span></label></li>
+    </ul>
+  </section>
+
+  <div class="hj-end">
+    <div class="hj-end-copy">
+      <strong>서류를 낸 뒤, 전출일 당일에 결재를 올리면 끝납니다.</strong>
+      <p>결재 경로에서 박OO 선생님 공람을 빠뜨리지 마세요.</p>
+    </div>
+    <img src="img/daeryuni/pose_thumb.webp" alt="" loading="lazy">
+  </div>
+
+<script>
+(function(){
+  var KEY='dr-hakjeok-transfer-out-check';
+  var list=document.getElementById('hj-check-list'); if(!list) return;
+  var boxes=list.querySelectorAll('input[type=checkbox]');
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } }
+  function save(){ var v=[]; boxes.forEach(function(b,i){ if(b.checked) v.push(i); }); try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} }
+  function paint(){ var n=0; boxes.forEach(function(b){ b.closest('li').classList.toggle('done', b.checked); if(b.checked) n++; }); var c=document.getElementById('hj-check-count'); if(c) c.textContent=n; }
+  var saved=load(); boxes.forEach(function(b,i){ b.checked=saved.indexOf(i)>-1; b.addEventListener('change', function(){ save(); paint(); }); });
+  paint();
+  window.hjCheckReset=function(){ boxes.forEach(function(b){ b.checked=false; }); save(); paint(); };
+})();
+</script>
+</div>
+
 <div class="sub-panel" id="sub-transfer">
 
   <h2 class="section-title">🔄 전입생 수행평가 및 세특</h2>
@@ -3164,6 +3474,417 @@
 </div>
 
 <!-- ===== 7. 시험 출제·성적 처리 요령 ===== -->
+<!-- ===== 수능시험장 설치 업무 ===== -->
+<div class="sub-panel" id="sub-suneung">
+<style>
+  #sub-suneung{--sn-navy:#1e3a6b;--sn-ink:#1f2a44;--sn-soft:#52607a;--sn-line:#e2e8f0;--sn-tint:#f3f6fb;--sn-gold:#e8a020;font-size:17px;line-height:1.75;color:var(--sn-ink);word-break:keep-all;overflow-wrap:anywhere;}
+  #sub-suneung img{display:block;max-width:100%;}
+  #sub-suneung p{margin:0;}
+  #sub-suneung ul{margin:0;padding-left:20px;}
+  #sub-suneung li{margin:3px 0;}
+  #sub-suneung .sn-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 16px;padding:30px 28px 0 36px;overflow:hidden;border-radius:16px;background:linear-gradient(135deg,#1e3a6b 0%,var(--primary) 60%,var(--primary-light) 100%);color:#fff;}
+  #sub-suneung .sn-hero-copy{padding-bottom:30px;min-width:0;}
+  #sub-suneung .sn-eyebrow{display:inline-block;margin-bottom:10px;padding:2px 10px;border:1px solid rgba(232,160,32,.6);border-radius:999px;background:rgba(255,255,255,.12);color:#f6d48e;font-size:.8rem;font-weight:600;}
+  #sub-suneung .sn-hero h2{margin:0;color:#fff;font-size:1.8rem;line-height:1.35;font-weight:700;letter-spacing:-.02em;}
+  #sub-suneung .sn-hero p{margin-top:8px;color:#dbe6ff;font-size:1.02rem;max-width:36em;}
+  #sub-suneung .sn-hero img{flex:none;height:170px;width:auto;}
+  #sub-suneung .sn-toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;}
+  #sub-suneung .sn-toc button{min-height:40px;padding:6px 14px;border:1px solid var(--sn-line);border-radius:999px;background:var(--surface);color:var(--sn-navy);font:inherit;font-size:15px;font-weight:600;cursor:pointer;}
+  #sub-suneung .sn-toc button:hover{border-color:var(--primary-light);background:#f8fbff;}
+  #sub-suneung button:focus-visible,#sub-suneung input:focus-visible{outline:3px solid var(--sn-gold);outline-offset:2px;}
+  #sub-suneung .sn-asof{margin:0 0 20px;font-size:14px;color:#64748b;}
+  #sub-suneung .sn-sec{margin:0 0 20px;padding:28px;border:1px solid var(--sn-line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-sm);scroll-margin-top:90px;}
+  #sub-suneung .sn-sec-head{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+  #sub-suneung .sn-num{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:var(--sn-navy);color:#fff;font-weight:700;font-size:15px;}
+  #sub-suneung .sn-sec h3{margin:0;font-size:1.35rem;line-height:1.45;font-weight:700;letter-spacing:-.02em;color:var(--sn-navy);}
+  #sub-suneung .sn-intro{margin:0 0 20px 44px;color:var(--sn-soft);max-width:60em;}
+  #sub-suneung .sn-sub{margin:26px 0 10px;font-size:1.08rem;font-weight:700;color:var(--sn-navy);}
+  #sub-suneung .sn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;}
+  #sub-suneung .sn-grid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));}
+  #sub-suneung .sn-card{padding:20px;border:1px solid var(--sn-line);border-radius:14px;background:#f8fafc;}
+  #sub-suneung .sn-card h4{margin:0 0 6px;font-size:1.05rem;font-weight:700;color:var(--sn-navy);line-height:1.45;}
+  #sub-suneung .sn-card p,#sub-suneung .sn-card li{color:#3c4a63;font-size:16.5px;}
+  #sub-suneung .sn-tag{display:inline-block;margin-bottom:8px;padding:1px 9px;border-radius:999px;background:#e6edf8;color:var(--primary);font-size:13px;font-weight:700;}
+  #sub-suneung .sn-card.warn{border:2px solid #f3d79c;background:#fffaf0;}
+  #sub-suneung .sn-card.warn .sn-tag{background:var(--sn-gold);color:#fff;}
+  #sub-suneung .sn-who{display:block;margin-top:10px;padding-top:8px;border-top:1px dashed var(--sn-line);font-size:14.5px;color:var(--sn-soft);}
+  #sub-suneung .sn-who b{color:var(--sn-navy);}
+  /* 일정 흐름 */
+  #sub-suneung .sn-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;margin:4px 0 0;padding:0;list-style:none;}
+  #sub-suneung .sn-flow li{position:relative;margin:0;padding:18px 16px;border-radius:14px;background:var(--sn-tint);border:1px solid #d6e0ef;text-align:center;}
+  #sub-suneung .sn-flow li:not(:last-child)::after{content:"";position:absolute;top:50%;right:-22px;width:16px;height:16px;border-top:3px solid var(--primary-light);border-right:3px solid var(--primary-light);transform:translateY(-50%) rotate(45deg);}
+  #sub-suneung .sn-flow .when{display:block;font-size:13.5px;font-weight:700;color:var(--primary);margin-bottom:4px;}
+  #sub-suneung .sn-flow strong{display:block;font-size:1.02rem;color:var(--sn-navy);line-height:1.45;}
+  #sub-suneung .sn-flow small{display:block;margin-top:6px;font-size:15px;color:#52607a;line-height:1.55;}
+  #sub-suneung .sn-flow li.last{background:#fff7e6;border-color:#f3d79c;}
+  #sub-suneung .sn-flow li.last .when{color:#a16207;}
+  /* 단계 카드 */
+  #sub-suneung .sn-step{position:relative;padding-top:52px;}
+  #sub-suneung .sn-step::before{content:attr(data-step);position:absolute;top:18px;left:20px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--primary);color:#fff;font-size:14px;font-weight:700;}
+  /* 좌석 배치도 */
+  #sub-suneung .sn-room{max-width:640px;margin:4px auto 0;padding:16px;border:2px solid #94a3b8;border-radius:12px;background:#fff;}
+  #sub-suneung .sn-room-top{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px;align-items:center;}
+  #sub-suneung .sn-podium{grid-column:3;padding:4px;border:1px solid #94a3b8;border-radius:6px;background:#f1f5f9;text-align:center;font-weight:700;font-size:14px;}
+  #sub-suneung .sn-door{grid-column:5;padding:4px;border-radius:6px;background:var(--sn-navy);color:#fff;text-align:center;font-weight:700;font-size:13px;}
+  #sub-suneung .sn-seats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  #sub-suneung .sn-seat{padding:6px 2px;border-radius:6px;text-align:center;font-size:14px;font-weight:700;line-height:1.3;}
+  #sub-suneung .sn-seat.even{background:#dbe6f6;color:#1e3a6b;border:1px solid #b9cbe8;}
+  #sub-suneung .sn-seat.odd{background:#fff;color:#334155;border:1px solid #cbd5e1;}
+  #sub-suneung .sn-seat.none{visibility:hidden;}
+  #sub-suneung .sn-cols{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px;text-align:center;font-size:13.5px;font-weight:700;color:var(--sn-soft);}
+  #sub-suneung .sn-cols .base{color:#a16207;}
+  #sub-suneung .sn-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:10px;font-size:14px;color:var(--sn-soft);}
+  #sub-suneung .sn-legend i{display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-2px;border-radius:3px;}
+  /* 사진 */
+  #sub-suneung .sn-photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+  #sub-suneung figure{margin:0;border:1px solid var(--sn-line);border-radius:12px;overflow:hidden;background:#fff;}
+  #sub-suneung figure img{width:100%;aspect-ratio:4/5;object-fit:cover;}
+  #sub-suneung figcaption{padding:8px 10px;font-size:15px;line-height:1.5;color:var(--sn-ink);}
+  #sub-suneung figcaption b{display:block;color:var(--sn-navy);}
+  /* 칠판 */
+  #sub-suneung .sn-board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:16px;border-radius:12px;background:#24443a;border:6px solid #8a6a43;}
+  #sub-suneung .sn-board div{padding:12px 8px;border-radius:6px;background:#fff;text-align:center;font-size:15px;font-weight:700;line-height:1.45;color:var(--sn-navy);}
+  #sub-suneung .sn-board small{display:block;margin-top:4px;font-weight:600;font-size:13px;color:var(--sn-soft);}
+  #sub-suneung .sn-board div.chalk{background:transparent;border:2px dashed #d1e7dd;color:#fff;}
+  #sub-suneung .sn-board div.chalk small{color:#d1e7dd;}
+  /* 책상 수험번호 위치 */
+  #sub-suneung .sn-desk{position:relative;width:min(100%,300px);height:170px;margin:0 auto;border:8px solid #6b7280;border-radius:10px;background:#f8fafc;}
+  #sub-suneung .sn-desk .label{position:absolute;top:10px;right:10px;padding:6px 8px;border:1px solid #94a3b8;background:#fff;font-size:12.5px;font-weight:700;color:var(--sn-navy);line-height:1.35;}
+  #sub-suneung .sn-desk .gap{position:absolute;top:14px;right:92px;font-size:12.5px;color:#a16207;font-weight:700;}
+  #sub-suneung .sn-desk .front{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:13px;color:var(--sn-soft);}
+  /* 표 */
+  #sub-suneung .sn-table-wrap{border:1px solid var(--sn-line);border-radius:12px;overflow:hidden;}
+  #sub-suneung .sn-table{width:100%;border-collapse:collapse;font-size:16px;}
+  #sub-suneung .sn-table th{text-align:left;padding:10px 12px;background:#eef2f7;color:var(--sn-navy);font-weight:700;border-bottom:1px solid var(--sn-line);text-transform:none;}
+  #sub-suneung .sn-table td{padding:12px;border-bottom:1px solid var(--sn-line);vertical-align:top;}
+  #sub-suneung .sn-table tr:last-child td{border-bottom:0;}
+  #sub-suneung .sn-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+  #sub-suneung .sn-rooms div{padding:10px 12px;border:1px solid var(--sn-line);border-radius:10px;background:#f8fafc;}
+  #sub-suneung .sn-rooms b{display:block;font-size:15px;color:var(--sn-navy);}
+  #sub-suneung .sn-rooms span{font-size:16px;color:#3c4a63;}
+  /* 체크리스트 */
+  #sub-suneung .sn-check{margin:0;padding:0;list-style:none;}
+  #sub-suneung .sn-check li{margin:0;border-bottom:1px solid var(--sn-line);}
+  #sub-suneung .sn-check li:last-child{border-bottom:0;}
+  #sub-suneung .sn-check label{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:12px 4px;cursor:pointer;}
+  #sub-suneung .sn-check input{width:22px;height:22px;margin-top:3px;accent-color:var(--primary);}
+  #sub-suneung .sn-check strong{color:var(--sn-navy);}
+  #sub-suneung .sn-check span small{display:block;color:var(--sn-soft);font-size:16px;}
+  #sub-suneung .sn-check li.done strong{color:#166534;}
+  #sub-suneung .sn-check-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;padding:10px 14px;border-radius:10px;background:var(--sn-tint);}
+  #sub-suneung .sn-check-bar b{color:var(--sn-navy);}
+  #sub-suneung .sn-check-bar button{min-height:36px;padding:4px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--sn-navy);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;}
+  #sub-suneung .sn-note{margin-top:14px;padding:12px 16px;border-left:4px solid var(--sn-gold);border-radius:0 10px 10px 0;background:#fffaf0;color:#5b4a1f;font-size:16.5px;}
+  #sub-suneung .sn-end{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:8px;padding:28px 28px 0 36px;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#1e3a6b 0%,var(--primary) 70%);color:#fff;}
+  #sub-suneung .sn-end-copy{padding-bottom:28px;}
+  #sub-suneung .sn-end strong{display:block;font-size:1.3rem;line-height:1.5;letter-spacing:-.02em;}
+  #sub-suneung .sn-end p{margin-top:8px;color:#dbe6ff;}
+  #sub-suneung .sn-end img{flex:none;height:150px;width:auto;}
+  @media (max-width:760px){
+    #sub-suneung .sn-flow{grid-template-columns:1fr;gap:26px;}
+    #sub-suneung .sn-flow li:not(:last-child)::after{top:auto;bottom:-21px;right:50%;transform:translateX(50%) rotate(135deg);}
+    #sub-suneung .sn-photos{grid-template-columns:repeat(2,minmax(0,1fr));}
+    #sub-suneung .sn-board{grid-template-columns:1fr 1fr;}
+  }
+  @media (max-width:640px){
+    #sub-suneung .sn-hero{padding:22px 16px 0 20px;}
+    #sub-suneung .sn-hero h2{font-size:1.4rem;}
+    #sub-suneung .sn-hero img{height:120px;}
+    #sub-suneung .sn-sec{padding:20px 16px;}
+    #sub-suneung .sn-intro{margin-left:0;}
+    #sub-suneung .sn-room{padding:10px;}
+    #sub-suneung .sn-seats,#sub-suneung .sn-room-top,#sub-suneung .sn-cols{gap:5px;}
+    #sub-suneung .sn-seat{font-size:12.5px;padding:5px 0;}
+    #sub-suneung .sn-end{padding:22px 16px 0 20px;}
+    #sub-suneung .sn-end img{height:110px;}
+    #sub-suneung .sn-table{font-size:16px;}
+    #sub-suneung .sn-table thead{display:none;}
+    #sub-suneung .sn-table,#sub-suneung .sn-table tbody,#sub-suneung .sn-table tr,#sub-suneung .sn-table td{display:block;width:100%;}
+    #sub-suneung .sn-table tr{padding:10px 0;border-bottom:1px solid var(--sn-line);}
+    #sub-suneung .sn-table tr:last-child{border-bottom:0;}
+    #sub-suneung .sn-table td{border:0;padding:3px 14px;}
+    #sub-suneung .sn-table td:first-child{font-weight:700;color:var(--sn-navy);}
+  }
+</style>
+
+  <div class="sn-hero">
+    <div class="sn-hero-copy">
+      <span class="sn-eyebrow">평가 · 2026 수능</span>
+      <h2>수능시험장 설치 업무</h2>
+      <p>11월 17일(화)까지 교실을 비우고, 18일(수) 2교시부터 대청소와 시험 대형 배치를 합니다. 담임, 비담임, 행정실이 맡는 일을 순서대로 정리했습니다.</p>
+    </div>
+    <img src="img/daeryuni/pose_picket.webp" alt="" loading="lazy">
+  </div>
+
+  <nav class="sn-toc" aria-label="이 페이지의 목차">
+    <button type="button" onclick="document.getElementById('sn-flow').scrollIntoView({behavior:'smooth',block:'start'})">전체 일정</button>
+    <button type="button" onclick="document.getElementById('sn-before').scrollIntoView({behavior:'smooth',block:'start'})">17일까지(담임)</button>
+    <button type="button" onclick="document.getElementById('sn-day').scrollIntoView({behavior:'smooth',block:'start'})">18일 설치(담임)</button>
+    <button type="button" onclick="document.getElementById('sn-layout').scrollIntoView({behavior:'smooth',block:'start'})">책상 배치</button>
+    <button type="button" onclick="document.getElementById('sn-checklist').scrollIntoView({behavior:'smooth',block:'start'})">담임 체크리스트</button>
+    <button type="button" onclick="document.getElementById('sn-staff').scrollIntoView({behavior:'smooth',block:'start'})">비담임 분담</button>
+    <button type="button" onclick="document.getElementById('sn-office').scrollIntoView({behavior:'smooth',block:'start'})">행정실 지원</button>
+  </nav>
+  <p class="sn-asof">출처: 2026 수능시험장 설치 업무 분장(최종본). 선생님 이름은 성만 표시합니다(예: 홍OO).</p>
+
+  <!-- 1. 전체 일정 -->
+  <section class="sn-sec" id="sn-flow">
+    <div class="sn-sec-head"><span class="sn-num">1</span><h3>네 단계로 진행합니다</h3></div>
+    <p class="sn-intro">담임선생님이 교실을 비우고 청소한 뒤, 비담임선생님이 게시물과 수험번호를 붙이고, 두 차례 점검으로 마무리합니다.</p>
+    <ol class="sn-flow" aria-label="수능시험장 설치 순서">
+      <li><span class="when">11월 17일(화)까지</span><strong>교실 비우기</strong><small>담임 · 게시물 제거, 사물함·책상 비우기, 책상 28개 확보</small></li>
+      <li><span class="when">11월 18일(수) 2교시부터</span><strong>대청소·시험 대형</strong><small>담임 · 학생과 청소, 5열 배치, 체크리스트 확인</small></li>
+      <li><span class="when">청소·정렬이 끝나면</span><strong>부착·설치</strong><small>비담임 · 뒷문 폐쇄, 번호표, 수험번호, 칠판 게시물</small></li>
+      <li class="last"><span class="when">마무리</span><strong>중간 점검 → 최종 점검</strong><small>최종 점검은 교육청 담당자와 함께</small></li>
+    </ol>
+  </section>
+
+  <!-- 2. 17일까지 -->
+  <section class="sn-sec" id="sn-before">
+    <div class="sn-sec-head"><span class="sn-num">2</span><h3>담임: 11월 17일(화)까지 교실을 비웁니다</h3></div>
+    <p class="sn-intro">학생 개인 물품은 모두 가져가도록 지도합니다. 책상 안, 교탁 안, 사물함에 물건이 남으면 민원이 생깁니다.</p>
+    <div class="sn-grid">
+      <div class="sn-card sn-step" data-step="1">
+        <h4>게시물·설치물 떼기</h4>
+        <p>교실 앞뒤 게시판 부착물, 시계, 달력, 액자, 거울을 모두 뗍니다.</p>
+        <p class="sn-who"><b>남겨 둘 것</b> 칠판 오른쪽 게시판의 비상대피로</p>
+      </div>
+      <div class="sn-card sn-step" data-step="2">
+        <h4>사물함·책상·교탁 비우기</h4>
+        <p>학생들이 개인 물품을 모두 가지고 가도록 지도합니다.</p>
+      </div>
+      <div class="sn-card sn-step" data-step="3">
+        <h4>온전한 책상 28개 확보</h4>
+        <p>파손·불량 책상은 행정실에 영선을 의뢰합니다. 흔들리는 책상은 종이 상자와 테이프로 고정합니다.</p>
+        <p class="sn-who"><b>테이프·상자</b> 학생안전부에 요청</p>
+      </div>
+      <div class="sn-card sn-step" data-step="4">
+        <h4>먼지 닦기</h4>
+        <p>걸레 5개쯤 준비해 칠판, 게시판 윗부분, 창틀 먼지를 닦고 창문을 닦습니다. 사물함과 커튼 사이 먼지·쓰레기도 꼭 치웁니다.</p>
+      </div>
+      <div class="sn-card warn">
+        <span class="sn-tag">민원 주의</span>
+        <h4>커튼 사이 햇빛 막기</h4>
+        <p>커튼과 커튼 사이로 햇빛이 들어와 민원이 생깁니다. 고리가 없는 반은 행정실에서 고리를 받아 답니다.</p>
+      </div>
+      <div class="sn-card">
+        <span class="sn-tag">책상이 모자라면</span>
+        <h4>시험장이 아닌 교실에서 빌리기</h4>
+        <ul>
+          <li>2·3학년: 시험장이 아닌 교실에서 빌리고 라벨을 붙입니다.</li>
+          <li>1학년: 옛날 책상이므로 시험장이 아닌 1학년 교실에서 빌립니다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 18일 -->
+  <section class="sn-sec" id="sn-day">
+    <div class="sn-sec-head"><span class="sn-num">3</span><h3>담임: 11월 18일(수) 2교시부터 대청소합니다</h3></div>
+    <p class="sn-intro">청소 물품은 반별 검은 봉지에 담아 교무실에서 나눠 줍니다. 받은 물품으로 청소하고 끈 간격에 맞춰 책상을 놓습니다.</p>
+
+    <div class="sn-grid two">
+      <div class="sn-card">
+        <span class="sn-tag">청소 범위</span>
+        <h4>교실과 복도 전체</h4>
+        <ul>
+          <li>바닥, 복도, 벽면, 창문과 창틀</li>
+          <li>책걸상·교탁 낙서 지우기</li>
+          <li>복도 신발장 청소</li>
+          <li>진공청소기로 구석 먼지 청소. 옆 반과 함께 쓰고, 다 쓰면 원래 있던 반 복도에 내놓습니다.</li>
+        </ul>
+      </div>
+      <div class="sn-card">
+        <span class="sn-tag">받는 물품</span>
+        <h4>반별 검은 봉지(교무실 배부)</h4>
+        <ul>
+          <li>껌칼, 매직블럭, TV 커버</li>
+          <li>책상 간격용 끈: 세로 62cm, 가로 90cm</li>
+        </ul>
+        <p class="sn-who"><b>배부</b> 12일 1교시 시작 전, 교무실</p>
+      </div>
+    </div>
+
+    <p class="sn-sub">학생 동원과 남는 인원</p>
+    <div class="sn-table-wrap">
+      <table class="sn-table">
+        <thead><tr><th>대상</th><th>할 일</th></tr></thead>
+        <tbody>
+          <tr><td>2학년 1~12반</td><td>반별로 10명쯤 3학년 교실로 올려 보냅니다.</td></tr>
+          <tr><td>3학년 담임</td><td>올라온 2학년 학생들과 청소와 시험장 준비를 합니다. 청소가 끝나면 최종 점검까지 대표 학생 2명을 남깁니다.</td></tr>
+          <tr><td>1·2학년</td><td>청소가 끝나면 반별로 학생 2명을 교실에 남깁니다.</td></tr>
+          <tr><td>2학년 2반 5명</td><td>5층 별도시험실인 진로진학실을 청소합니다(담당: 장OO 선생님).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. 책상 배치 -->
+  <section class="sn-sec" id="sn-layout">
+    <div class="sn-sec-head"><span class="sn-num">4</span><h3>책상은 5열 28석으로 놓습니다</h3></div>
+    <p class="sn-intro">출입문 쪽 1열을 먼저 맞추고 나머지 열을 맞춥니다. 열 사이는 약 90cm입니다. 맨 앞·맨 뒤 자리의 제본테이프는 학생안전부 선생님이 직접 붙입니다.</p>
+
+    <div class="sn-room" role="img" aria-label="좌석 배치 예시: 출입문 쪽 1열은 1~5번, 2열 6~11번, 3열 12~17번, 4열 18~23번, 5열 24~28번. 행마다 짝수형과 홀수형이 번갈아 놓임">
+      <div class="sn-room-top"><div class="sn-podium">교탁</div><div class="sn-door">출입문</div></div>
+      <div class="sn-seats">
+        <div class="sn-seat even">짝수 24</div><div class="sn-seat even">짝수 18</div><div class="sn-seat even">짝수 12</div><div class="sn-seat even">짝수 6</div><div class="sn-seat none"></div>
+        <div class="sn-seat odd">홀수 25</div><div class="sn-seat odd">홀수 19</div><div class="sn-seat odd">홀수 13</div><div class="sn-seat odd">홀수 7</div><div class="sn-seat odd">홀수 1</div>
+        <div class="sn-seat even">짝수 26</div><div class="sn-seat even">짝수 20</div><div class="sn-seat even">짝수 14</div><div class="sn-seat even">짝수 8</div><div class="sn-seat even">짝수 2</div>
+        <div class="sn-seat odd">홀수 27</div><div class="sn-seat odd">홀수 21</div><div class="sn-seat odd">홀수 15</div><div class="sn-seat odd">홀수 9</div><div class="sn-seat odd">홀수 3</div>
+        <div class="sn-seat even">짝수 28</div><div class="sn-seat even">짝수 22</div><div class="sn-seat even">짝수 16</div><div class="sn-seat even">짝수 10</div><div class="sn-seat even">짝수 4</div>
+        <div class="sn-seat none"></div><div class="sn-seat odd">홀수 23</div><div class="sn-seat odd">홀수 17</div><div class="sn-seat odd">홀수 11</div><div class="sn-seat odd">홀수 5</div>
+      </div>
+      <div class="sn-cols"><span>5열</span><span>4열</span><span>3열</span><span>2열</span><span class="base">1열(기준)</span></div>
+      <div class="sn-legend"><span><i style="background:#dbe6f6;border:1px solid #b9cbe8"></i>짝수형</span><span><i style="background:#fff;border:1px solid #cbd5e1"></i>홀수형</span></div>
+    </div>
+
+    <p class="sn-sub">1열과 5열 맞추는 법</p>
+    <div class="sn-photos">
+      <figure><img src="img/suneung/col1-front.webp" alt="1열 맨 앞 책상을 앞문 쪽 바닥 쇠 줄눈에 맞춘 모습" loading="lazy"><figcaption><b>1열 앞쪽</b>앞 출입문 두 짝 중 오른쪽 문 바닥의 쇠 줄눈에 맞춥니다.</figcaption></figure>
+      <figure><img src="img/suneung/col1-back.webp" alt="1열 맨 뒤 의자 끝을 뒷문 문틀에 맞춘 모습" loading="lazy"><figcaption><b>1열 뒤쪽</b>뒤 출입문 문틀 세로선에 의자 끝선을 맞춥니다.</figcaption></figure>
+      <figure><img src="img/suneung/col5-front.webp" alt="5열 맨 앞 책상" loading="lazy"><figcaption><b>5열 앞쪽</b>1열과 같은 줄에 맞춥니다.</figcaption></figure>
+      <figure><img src="img/suneung/col5-back.webp" alt="5열 맨 뒤 책상" loading="lazy"><figcaption><b>5열 뒤쪽</b>1열과 같은 줄에 맞춥니다.</figcaption></figure>
+    </div>
+    <p class="sn-note">첫 책걸상과 마지막 책걸상을 먼저 놓고, 그 사이에 나머지 책걸상을 고른 간격으로 둡니다. 앞뒤 간격은 세로 62cm 끈, 열 사이는 가로 90cm 끈으로 맞춥니다.</p>
+  </section>
+
+  <!-- 5. 체크리스트 -->
+  <section class="sn-sec" id="sn-checklist">
+    <div class="sn-sec-head"><span class="sn-num">5</span><h3>담임 체크리스트로 마무리합니다</h3></div>
+    <p class="sn-intro">붙임 1 체크리스트입니다. 표시한 항목은 이 기기의 브라우저에만 남고 다른 선생님이나 학교와 공유되지 않습니다.</p>
+    <div class="sn-check-bar"><span>완료 <b id="sn-check-count">0</b> / 13</span><button type="button" onclick="snCheckReset()">표시 모두 지우기</button></div>
+    <ul class="sn-check" id="sn-check-list">
+      <li><label><input type="checkbox"><span><strong>청소 상태</strong><small>바닥 껌 제거, 벽면, 칠판, 창문, 창틀 먼지, 복도 신발장. 진공청소기는 두 반 건너 한 대이며 마지막에 쓴 반이 원래 반 복도에 내놓습니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>시험 대형(5열 6석, 28명)</strong><small>낮은 책걸상이 앞에 오도록 놓고, 흔들리는 책상은 상자로 고정합니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>책걸상·교탁·사물함 비우기</strong><small>낙서 제거(특히 교탁 앞면·옆면). 사물함은 이름표·자물쇠를 떼고, 문 쪽 볼펜 꽂이의 휴지까지 비운 뒤 문을 열어 둡니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>감독관 의자</strong><small>부감독용 학생 의자 2개를 교실 뒤 2열·4열 뒤편에, 정감독용 키높이 의자 1개를 준비합니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>소화기·비상대피로</strong><small>교실·복도 소화기와 받침대를 닦고, 칠판 오른쪽 게시판에 비상대피로가 붙어 있는지 확인합니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>남쪽 이중창과 커튼</strong><small>이중창은 모두 닫고 커튼을 칩니다. 커튼 사이 틈으로 햇빛이 들지 않는지, 고리가 다 있는지 확인합니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>게시물·설치물 제거</strong><small>시계, 달력, 거울, 교훈·급훈 액자, 압정. 비상대피로는 칠판 오른쪽 게시판 가운데에 남깁니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>TV 가리기</strong><small>가림막을 씌우고 뒷면을 집게로 집어 울지 않게 합니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>남는 책걸상</strong><small>복도 신발장 쪽에 짧은 면이 붙도록 한 줄로 세웁니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>공기청정기·쓰레기통·우산꽂이</strong><small>공기청정기는 전선을 미색 테이프로 고정해 교실 앞 복도 신발장 쪽에 둡니다. 쓰레기통은 비우고(더러우면 씻고) 청소용구함 쪽에, 우산꽂이는 복도에 둡니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>청소용구 정리</strong><small>청소용구와 걸레는 복도 청소용구함에 보이지 않게 넣고, 교실 휴지도 치웁니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>칠판 물품</strong><small>흰색 분필 1개, 분필 지우개 1개만 둡니다. 여분 지우개, 물뿌리개, 손 소독제는 복도 청소함에 보이지 않게 넣습니다.</small></span></label></li>
+      <li><label><input type="checkbox"><span><strong>행렬과 출입문</strong><small>책상 줄을 반듯하게 맞추고, 뒷문은 잠그고 앞문은 열어 둡니다.</small></span></label></li>
+    </ul>
+    <div class="sn-grid two" style="margin-top:16px">
+      <div class="sn-card"><span class="sn-tag">반납</span><h4>남은 물품은 교무실로</h4><p>매직블럭, 각종 테이프, 껌칼 등 쓰고 남은 물품을 교무실에 돌려줍니다.</p></div>
+      <div class="sn-card warn"><span class="sn-tag">보관</span><h4>자물쇠·쇠막대·열쇠</h4><p>교실 자물쇠와 쇠막대, 열쇠는 담임선생님이 보관합니다.</p></div>
+    </div>
+  </section>
+
+  <!-- 6. 비담임 -->
+  <section class="sn-sec" id="sn-staff">
+    <div class="sn-sec-head"><span class="sn-num">6</span><h3>비담임: 맡은 일을 하고 최종 확인까지 함께합니다</h3></div>
+    <p class="sn-intro">수험번호 부착은 각 반의 청소와 책상 정렬이 끝난 뒤에 합니다.</p>
+
+    <div class="sn-table-wrap">
+      <table class="sn-table">
+        <thead><tr><th>업무</th><th>담당</th></tr></thead>
+        <tbody>
+          <tr><td>뒷문 폐쇄 안내문·테이프 작업, 교실 전기 콘센트 막기</td><td>이OO, 김OO, 남OO</td></tr>
+          <tr><td>교실 문패, 복도 창문 시험실 번호표 부착</td><td>홍OO, 하OO, 최OO(과), 최OO</td></tr>
+          <tr><td>책상 수험번호 부착</td><td>시험실별 담당(아래 표)</td></tr>
+          <tr><td>칠판 게시물 부착, 결시자 현황 기재</td><td>이OO, 손OO, 김OO, 장OO</td></tr>
+          <tr><td>보건실 시험장 설치</td><td>이OO, 최OO(보)</td></tr>
+          <tr><td>중간 점검</td><td>김OO, 오OO, 김OO(정)</td></tr>
+          <tr><td>최종 점검</td><td>교육청 담당자, 김OO</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="sn-sub">시험실별 수험번호 부착 담당</p>
+    <div class="sn-rooms">
+      <div><b>1~3시험실</b><span>이OO</span></div>
+      <div><b>4~5시험실</b><span>박OO</span></div>
+      <div><b>6~7시험실</b><span>구OO</span></div>
+      <div><b>8~9시험실</b><span>홍OO</span></div>
+      <div><b>10~11시험실</b><span>김OO</span></div>
+      <div><b>12~13시험실</b><span>김OO</span></div>
+      <div><b>14~15시험실</b><span>정OO</span></div>
+      <div><b>16~17시험실</b><span>이OO</span></div>
+      <div><b>18~19시험실</b><span>정OO</span></div>
+      <div><b>20~21시험실</b><span>임OO</span></div>
+      <div><b>22~23시험실</b><span>이OO</span></div>
+      <div><b>24~25시험실</b><span>노OO</span></div>
+    </div>
+
+    <div class="sn-grid two" style="margin-top:22px">
+      <div class="sn-card">
+        <span class="sn-tag">수험번호 위치</span>
+        <h4>책상 위 오른쪽 끝, 위·옆으로 1cm 띄우기</h4>
+        <div class="sn-desk" role="img" aria-label="책상 윗면 오른쪽 위 모서리에서 위와 옆으로 1cm 띄워 수험번호를 붙인 모습">
+          <span class="gap">위·옆 1cm</span>
+          <span class="label">수험번호</span>
+          <span class="front">책상 윗면(수험생 앉는 쪽이 아래)</span>
+        </div>
+      </div>
+      <div class="sn-card">
+        <span class="sn-tag">복도 창문 번호표</span>
+        <h4>B4 용지에 시험실 번호를 크게</h4>
+        <p>교실 앞쪽 출입문 맞은편의 둘째 창문에 붙입니다. 본관 밖에서 보이는 창문입니다.</p>
+        <p class="sn-who"><b>번호표 준비</b> 행정실(이OO, 안OO)</p>
+      </div>
+    </div>
+
+    <p class="sn-sub">칠판 게시물은 이 순서로 붙입니다</p>
+    <div class="sn-board" role="img" aria-label="칠판 왼쪽부터 답안 작성 유의사항 및 시험 시간표, 반입 금지 및 휴대 가능 물품 안내, 4교시 응시요령 및 부정행위 관련 유의사항, 스마트안경 관련 부정행위 제재 안내문, 결시자 현황">
+      <div>답안 작성 유의사항·시험 시간표<small>전지 유인물</small></div>
+      <div>반입 금지·휴대 가능 물품 안내<small>전지 유인물</small></div>
+      <div>4교시 응시요령·부정행위 유의사항<small>전지 유인물</small></div>
+      <div>스마트안경 관련 부정행위 제재<small>안내문</small></div>
+      <div class="chalk">결시자 현황<small>수험번호·성명을 분필로</small></div>
+    </div>
+    <p class="sn-note">칠판 게시물을 붙일 자석은 교무실에서 나눠 줍니다.</p>
+  </section>
+
+  <!-- 7. 행정실 -->
+  <section class="sn-sec" id="sn-office">
+    <div class="sn-sec-head"><span class="sn-num">7</span><h3>행정실이 준비하는 것</h3></div>
+    <p class="sn-intro">책상 수리, 커튼 고리, 문패처럼 아래 물품이 필요하면 행정실에 요청합니다.</p>
+    <div class="sn-grid">
+      <div class="sn-card">
+        <span class="sn-tag">이OO, 안OO</span>
+        <h4>시설·부착물</h4>
+        <ul><li>책상 수리와 교체 준비</li><li>뒷문 폐쇄 안내문(A4)</li><li>복도 유리용 시험실 번호</li><li>절단기</li></ul>
+      </div>
+      <div class="sn-card">
+        <span class="sn-tag">조OO 실무원 · 11월 18일</span>
+        <h4>문패·커튼 고리</h4>
+        <p>학급 문패에 붙일 내용(A4, 양면에 풀로 붙임)을 준비합니다. 별도 시험실, 본교 감독관 대기실 2개, 타교 감독관 대기실 2개, 기타 시험실, 수험생 대기실을 포함합니다. 커튼 고리도 준비합니다.</p>
+      </div>
+      <div class="sn-card">
+        <span class="sn-tag">박OO, 김OO 실무원 · 18일 아침</span>
+        <h4>반별 준비물</h4>
+        <p>시험장 설치 당일 아침 각 반 설치 준비물과 학급 물품을 준비합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="sn-end">
+    <div class="sn-end-copy">
+      <strong>청소와 배치가 끝나면 학생 2명을 남기고 점검을 기다립니다.</strong>
+      <p>중간 점검과 교육청 최종 점검에서 고칠 곳이 나오면 바로 손볼 수 있습니다.</p>
+    </div>
+    <img src="img/daeryuni/pose_thumb.webp" alt="" loading="lazy">
+  </div>
+
+<script>
+(function(){
+  var KEY='dr-suneung-2026-check';
+  var list=document.getElementById('sn-check-list'); if(!list) return;
+  var boxes=list.querySelectorAll('input[type=checkbox]');
+  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } }
+  function save(){ var v=[]; boxes.forEach(function(b,i){ if(b.checked) v.push(i); }); try{ localStorage.setItem(KEY, JSON.stringify(v)); }catch(e){} }
+  function paint(){ var n=0; boxes.forEach(function(b){ b.closest('li').classList.toggle('done', b.checked); if(b.checked) n++; }); var c=document.getElementById('sn-check-count'); if(c) c.textContent=n; }
+  var saved=load(); boxes.forEach(function(b,i){ b.checked=saved.indexOf(i)>-1; b.addEventListener('change', function(){ save(); paint(); }); });
+  paint();
+  window.snCheckReset=function(){ boxes.forEach(function(b){ b.checked=false; }); save(); paint(); };
+})();
+</script>
+</div>
+
 <div class="sub-panel" id="sub-grading">
 
   <h2 class="section-title">📑 정기시험 출제 및 성적 처리 요령</h2>
@@ -5838,6 +6559,7 @@
   <button class="sub-nav-btn" onclick="switchSub('sub-life', this)">🏫 학교생활</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-assessment-help', this)">📝 평가과제 도움 자료</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-univ', this)">🎓 진학 정보</button>
+  <button class="sub-nav-btn" onclick="switchSub('sub-strategy', this)">🧭 학종 전략</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-special', this)">✨ 특색활동</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-showcase', this)">🖼️ 결과물 전시</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-counsel', this)">💬 상담 방법</button>
@@ -5989,6 +6711,36 @@
 </div>
 
 <!-- ===== 2026학년도 대륜고등학교 동아리 현황 ===== -->
+<!-- ===== 학종 전략 (학생·학부모 안내 하위) ===== -->
+<div class="sub-panel" id="sub-strategy">
+    <h2 class="section-title strategy-page-title">학종 전략</h2>
+    <section class="strategy-task" aria-labelledby="strategy-online-title">
+      <div class="strategy-task-copy">
+        <h3 id="strategy-online-title">온라인 학종 전략 작성</h3>
+        <p>학생 자료를 바탕으로 교과·탐구·활동 계획을 작성합니다.<br>교사가 확정해 안내한 내용만 학생이 확인합니다.</p>
+      </div>
+      <div class="strategy-task-actions">
+        <a class="strategy-primary" id="strategy-open-counseling" href="/counseling/">전략실 열기</a>
+        <a class="strategy-guide-link" href="/counseling/guide.html">사용 안내</a>
+      </div>
+    </section>
+    <section class="strategy-task" aria-labelledby="strategy-local-title">
+      <div class="strategy-task-copy">
+        <h3 id="strategy-local-title">학생부 PDF 분석</h3>
+        <p>교사 PC에서 학생부를 분석하고 강점과 보완점을 확인합니다.</p>
+        <p class="strategy-storage-note">학생부 원문과 분석 결과는 교사 PC에 보관합니다.</p>
+      </div>
+      <div class="strategy-task-actions">
+        <p class="strategy-condition">교사용 · Ollama 모델 필요</p>
+        <a class="strategy-download" href="/counseling/downloads/daeryun-counseling-local.zip" download>로컬 앱 내려받기</a>
+        <a class="strategy-guide-link" href="/counseling/guide.html#local-analysis">설치 및 분석 안내</a>
+      </div>
+    </section>
+    <div class="strategy-access">
+      <a class="strategy-access-link" href="/counseling/guide.html#access-registration">이용 권한과 학생 등록 안내</a>
+    </div>
+    </div>
+
 <div class="sub-panel" id="sub-club-stats">
   <style>
     #sub-club-stats [hidden] { display:none !important; }
@@ -13786,36 +14538,6 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
   </div>
 
   <!-- 학종 전략 탭 패널 -->
-  <div class="tab-panel" id="tab-strategy" aria-labelledby="tab-btn-strategy">
-    <!-- TAB:strategy:START -->
-    <h2 class="section-title strategy-page-title">학습 전략</h2>
-    <section class="strategy-task" aria-labelledby="strategy-online-title">
-      <div class="strategy-task-copy">
-        <h3 id="strategy-online-title">온라인 학종 전략 작성</h3>
-        <p>학생 자료를 바탕으로 교과·탐구·활동 계획을 작성합니다.<br>교사가 확정해 안내한 내용만 학생이 확인합니다.</p>
-      </div>
-      <div class="strategy-task-actions">
-        <a class="strategy-primary" id="strategy-open-counseling" href="/counseling/">전략실 열기</a>
-        <a class="strategy-guide-link" href="/counseling/guide.html">사용 안내</a>
-      </div>
-    </section>
-    <section class="strategy-task" aria-labelledby="strategy-local-title">
-      <div class="strategy-task-copy">
-        <h3 id="strategy-local-title">학생부 PDF 분석</h3>
-        <p>교사 PC에서 학생부를 분석하고 강점과 보완점을 확인합니다.</p>
-        <p class="strategy-storage-note">학생부 원문과 분석 결과는 교사 PC에 보관합니다.</p>
-      </div>
-      <div class="strategy-task-actions">
-        <p class="strategy-condition">교사용 · Ollama 모델 필요</p>
-        <a class="strategy-download" href="/counseling/downloads/daeryun-counseling-local.zip" download>로컬 앱 내려받기</a>
-        <a class="strategy-guide-link" href="/counseling/guide.html#local-analysis">설치 및 분석 안내</a>
-      </div>
-    </section>
-    <div class="strategy-access">
-      <a class="strategy-access-link" href="/counseling/guide.html#access-registration">이용 권한과 학생 등록 안내</a>
-    </div>
-    <!-- TAB:strategy:END -->
-  </div>
 
   <!-- 학사일정 탭 패널 -->
   <div class="tab-panel" id="tab-calendar">
@@ -16262,8 +16984,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
       [
         { id:'tab-school',   label:'학교 소개' },
         { id:'tab-teacher',  label:'교사용' },
-        { id:'tab-student',  label:'학생·학부모' },
-        { id:'tab-strategy', label:'학종 전략' }
+        { id:'tab-student',  label:'학생·학부모' }
       ].forEach(function(p) {
         var panel = document.getElementById(p.id);
         if (!panel) return;
@@ -16353,20 +17074,20 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
 (function() {
   'use strict';
 
-  var TOP_TABS = ['school','teacher','photos','student','strategy','calendar','ai','lounge','register','admin'];
+  var TOP_TABS = ['school','teacher','photos','student','calendar','ai','lounge','register','admin'];
 
   // 탭별 sub URL slug ↔ sub-panel id 매핑
   var SUB_MAP = {
     teacher: {
-      records:'sub-records', club:'sub-club', check:'sub-check',
+      records:'sub-records', club:'sub-club', check:'sub-check', hakjeok:'sub-hakjeok',
       transfer:'sub-transfer', culture:'sub-culture', leesh:'sub-leesh',
-      grade:'sub-grade', exam:'sub-exam',
+      grade:'sub-grade', exam:'sub-exam', suneung:'sub-suneung',
       grading:'sub-grading', required:'sub-required', vac41:'sub-vac41', leave:'sub-leave', aside:'sub-aside',
       weekly:'sub-weekly', cce:'sub-cce'
     },
     student: {
       rules:'sub-rules', curriculum:'sub-subject', life:'sub-life', 'assessment-help':'sub-assessment-help',
-      univ:'sub-univ', special:'sub-special', showcase:'sub-showcase', counsel:'sub-counsel', 'club-stats':'sub-club-stats'
+      univ:'sub-univ', strategy:'sub-strategy', special:'sub-special', showcase:'sub-showcase', counsel:'sub-counsel', 'club-stats':'sub-club-stats'
     }
   };
 
@@ -16456,6 +17177,8 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
 
     var parts = raw.split('/');
     var tab = parts[0], sub = parts[1], sub2 = parts[2];
+    // 학종 전략은 학생·학부모 안내 하위로 옮겼다. 전략실 앱 등의 예전 주소(#strategy)를 새 위치로 보낸다.
+    if (tab === 'strategy') { tab = 'student'; sub = 'strategy'; sub2 = null; history.replaceState(null, '', '#student/strategy'); }
     if (TOP_TABS.indexOf(tab) === -1) return;
 
     _suppress = true;
@@ -16932,8 +17655,10 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
   }
 
   function gotoStrategyTab() {
-    var btn = document.getElementById('tab-btn-strategy');
-    if (btn && typeof switchTab === 'function') switchTab('strategy', btn);
+    var tabBtn = document.querySelector('.tab-btn[onclick*="switchTab(\'student\'"]');
+    if (tabBtn) tabBtn.click();
+    var subBtn = document.querySelector('#tab-student .sub-nav-btn[onclick*="\'sub-strategy\'"]');
+    if (subBtn) subBtn.click();
   }
 
   function gotoSchoolTab() {
