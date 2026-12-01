@@ -6,6 +6,9 @@ import {connectionUrl,schoolLoginUrl,validatedLocalOrigin,receivedTeacherToken,a
 import {clone,stamp,sessionOf,parseBackup,draftBackup,download,readableError,reportFilename,normalizeCase,studentView,applyAnalysis,modeForHost} from './lib/model'
 import type {Transport,Health,CounselingCase,Student,Backup,Job,Fixture,AiSettings,RecordMetadata,ReportAudience} from './lib/types'
 import schoolLogo from './assets/school-logo.png'
+import mascot from './assets/daeryuni/face_smile.webp'
+import consultArt from './assets/daeryuni/pose_consult.webp'
+import OnlineRecordAnalysis from './components/OnlineRecordAnalysis.vue'
 import StrategyEditor from './components/StrategyEditor.vue'
 import StudentResult from './components/StudentResult.vue'
 import AnalysisReport from './components/AnalysisReport.vue'
@@ -311,6 +314,11 @@ async function deleteSelectedCase(){
 }
 async function openCase(value:CounselingCase){if(busy.value||!mayLeave())return;await execute('상담을 불러오고 있습니다.',async()=>{setCase(await transport.value!.get(value.id));tab.value=teacher.value?'understanding':'counseling';sidebarOpen.value=false;aiDraft.value=''})}
 function selectSession(id:string){if(busy.value||!mayLeave())return;if(dirty.value&&draft.value){const original=cases.value.find(c=>c.id===draft.value!.id);if(original)setCase(original,id)}selectedSessionId.value=id;reviewAcknowledged.value=false;aiDraft.value='';tab.value=teacher.value?'understanding':'counseling'}
+// 사용 설명서의 ‘전략실에서 분석하기’(?open=record)는 첫 학생이 열리면 학생부 PDF 분석으로 바로 간다.
+let openRecordOnLoad=new URLSearchParams(location.search).get('open')==='record'
+if(openRecordOnLoad)try{const url=new URL(location.href);url.searchParams.delete('open');history.replaceState(history.state,'',url.pathname+url.search+url.hash)}catch{/* 주소 정리는 필수가 아니다 */}
+watch(()=>draft.value?.id,id=>{if(openRecordOnLoad&&id&&teacher.value&&!localMode.value){openRecordOnLoad=false;tab.value='record'}})
+function applyOnlineAnalysis(value:{strengths:string;gaps:string}){const current=session.value;if(!current?.strategy||locked.value)return;const join=(a:string,b:string)=>a.trim()?a.trimEnd()+'\n\n[학생부 PDF 분석]\n'+b:b;if(value.strengths)current.strategy.strengths=join(current.strategy.strengths||'',value.strengths);if(value.gaps)current.strategy.gaps=join(current.strategy.gaps||'',value.gaps);notice.value='분석의 강점·보완점을 전략에 넣었습니다. 상담·전략 수립에서 다듬은 뒤 저장해 주세요.'}
 async function save(){await execute('상담을 저장하고 있습니다.',async()=>{await persist();notice.value='작성한 전략을 저장했습니다.'})}
 async function reload(){if(!draft.value||!mayLeave())return;await execute('최신 상담을 불러오고 있습니다.',async()=>{setCase(await transport.value!.get(draft.value!.id),selectedSessionId.value);notice.value='최신 저장 내용을 불러왔습니다.'})}
 function openNew(){if(!teacher.value||busy.value||!mayLeave())return;newStudent.value={student_id:crypto.randomUUID(),student_number:'',academic_year:new Date().getFullYear(),school_stage:'high',grade:1,name:''};onlineStudentId.value=availableStudents.value[0]?.student_id||'';newStudentMode.value=canAddStudent.value&&!availableStudents.value.length?'manual':'assigned';addedStudentId.value='';error.value='';newOpen.value=true}
@@ -494,9 +502,9 @@ onBeforeUnmount(()=>{clearTimeout(connectionTimer);clearTimeout(loginRefreshTime
  <div class="topbar">
   <a class="brand" :href="manualHref" :target="localMode?'_blank':undefined" rel="noopener noreferrer" aria-label="사용 설명서 홈">
    <img class="school-logo" :src="schoolLogo" alt="대륜고등학교 교표" width="96" height="64">
-   <span class="brand-copy"><strong>학종 전략실</strong></span>
+   <span class="brand-copy"><strong>학종 전략실</strong><small>학생부 분석 · 상담 · 학습·진로 전략</small></span>
   </a>
-
+  <img v-if="!connectionOnly" class="header-mascot" :src="mascot" alt="" width="64" height="64">
  </div>
  <div v-if="connectionOnly" class="workspace-bar connection-bar"><span><ShieldCheck :size="17"/>교사 계정 확인</span><span>{{loginReturnOnly?'로그인이 끝나면 이 창이 닫힙니다.':'연결 후 원래 작업 화면으로 돌아갑니다.'}}</span></div>
  <div v-else class="workspace-bar">
@@ -544,7 +552,7 @@ onBeforeUnmount(()=>{clearTimeout(connectionTimer);clearTimeout(loginRefreshTime
  </div><div v-if="!visibleCases.length" class="sidebar-empty">{{search?'검색한 전략이 없습니다.':'첫 학생 전략을 만들어 보세요.'}}</div></div><div class="sidebar-bottom"><button v-if="teacher" class="text-button" :disabled="!!busy" @click="jsonInput?.click()"><Upload :size="16"/>전략 백업 가져오기</button><p v-if="localMode"><ShieldCheck :size="15"/>학생부와 분석은 이 PC에서 처리합니다.</p><p v-else>현재 담당 학생의 전략을 확인합니다.</p></div></aside>
 
 <main id="main" class="main">
- <div v-if="!draft" class="empty-main card"><MessageSquare :size="40"/><h1>{{teacher?'첫 학생 전략을 시작하세요.':'아직 안내된 전략이 없습니다.'}}</h1><p>{{teacher?'학생을 추가하거나 담당 학생을 선택하세요.':'선생님이 안내한 전략이 여기에 표시됩니다.'}}</p><button v-if="teacher" class="primary" @click="openNew"><Plus :size="18"/>학생 선택·자료 입력</button></div>
+ <div v-if="!draft" class="empty-main card"><img class="empty-art" :src="consultArt" alt="" width="226" height="180"><h1>{{teacher?'첫 학생 전략을 시작하세요.':'아직 안내된 전략이 없습니다.'}}</h1><p>{{teacher?'학생을 추가하거나 담당 학생을 선택하세요.':'선생님이 안내한 전략이 여기에 표시됩니다.'}}</p><button v-if="teacher" class="primary" @click="openNew"><Plus :size="18"/>학생 선택·자료 입력</button></div>
  <template v-else-if="session">
   <div class="document-heading"><div><span class="eyebrow">{{draft.student.academic_year}}학년도 · {{draft.student.school_stage==='middle'?'중학교':'고등학교'}} {{draft.student.grade}}학년</span><h1>{{draft.student.student_number}} <span>{{draft.student.name||'학생 전략'}}</span></h1><p>{{draft.teacher.display_name||'담당 교사'}}<template v-if="teacher"> · 전략 {{draft.sessions.length}}회차</template><template v-else-if="session.guidance"> · 안내 {{session.guidance.published_at.slice(0,10)}}</template></p></div><div class="document-actions"><span v-if="teacher" class="save-state" :class="{pending:dirty}">{{dirty?'저장 전 변경 있음':'저장된 기록'}}</span><button v-if="teacher" class="secondary" :disabled="!!busy" @click="exportJson"><Download :size="17"/>전략 백업 저장</button><button class="secondary" :disabled="!!busy||!studentPdfReady" @click="exportPdf('student')"><FileText :size="17"/>학생 안내 PDF 저장</button><button v-if="teacher" class="text-button" :disabled="!!busy" @click="exportPdf('teacher')">학생부 분석 자료 PDF</button><button v-if="teacher&&!session.confirmed" class="primary" :disabled="!!busy||!dirty" @click="save"><Save :size="17"/>저장</button></div></div>
   <div class="session-bar"><div class="session-list" aria-label="전략 회차"><button v-for="(item,index) in draft.sessions" :key="item.id" :class="{active:item.id===selectedSessionId}" @click="selectSession(item.id)"><span>{{index+1}}회</span>{{item.date}}<Check v-if="item.confirmed" :size="14"/></button></div><button v-if="teacher" class="text-button" :disabled="!!busy" @click="nextSession"><Plus :size="16"/>회차 추가</button></div>
@@ -555,7 +563,7 @@ onBeforeUnmount(()=>{clearTimeout(connectionTimer);clearTimeout(loginRefreshTime
   <PreparationDashboard v-if="teacher&&localMode&&tab==='dashboard'" :case-value="draft" :session="session" :busy="!!busy" :initial-stage="preparationStage" :generation-error="error" :progress="activeJob?.message||busy" :current-source-hash="dirty?'':preparationHash" @generate="generatePreparation" @download="downloadPreparation" @analyze="tab='analysis'" @settings="tab='analysis'"/>
 
   <section v-if="teacher&&dataTab" class="teacher-click-guide" aria-label="교사 작업 안내"><div><strong>학생부의 근거를 읽고, 앞으로의 준비 방향을 찾습니다.</strong><p>학생부와 기본자료는 있는 내용부터 입력하세요. 상담 내용은 다음 단계에서 더할 수 있습니다.</p></div><div class="button-row"><button v-if="tab==='understanding'&&localMode" class="primary compact" @click="tab='record'">학생부 PDF 불러오기 <ChevronRight :size="16"/></button><button class="secondary compact" @click="tab='review'">현재 자료로 보고서 보기</button></div></section>
-  <nav v-if="teacher&&dataTab" class="data-tools" aria-label="자료 분석 도구"><button :class="{active:tab==='understanding'}" @click="tab='understanding'"><BookOpen :size="16"/>학생 기본자료</button><button :class="{active:tab==='record'}" @click="tab='record'"><FileText :size="16"/>학생부 PDF 근거</button><button v-if="localMode" :class="{active:tab==='analysis'}" @click="tab='analysis'"><Sparkles :size="16"/>학생부 상세 분석</button></nav>
+  <nav v-if="teacher&&dataTab" class="data-tools" aria-label="자료 분석 도구"><button :class="{active:tab==='understanding'}" @click="tab='understanding'"><BookOpen :size="16"/>학생 기본자료</button><button :class="{active:tab==='record'}" @click="tab='record'"><FileText :size="16"/>{{localMode?'학생부 PDF 근거':'학생부 PDF 분석'}}</button><button v-if="localMode" :class="{active:tab==='analysis'}" @click="tab='analysis'"><Sparkles :size="16"/>학생부 상세 분석</button></nav>
 
   <StudentUnderstanding v-if="teacher&&tab==='understanding'&&session.profile" :session="session" :student="draft.student" :locked="locked" :plan-locked="planLocked" :local-mode="localMode" :school-context="schoolContext" @adopt="prepareFromProfile" @select-plan="adoptPreparationCard" @strategy="tab='counseling'" @record="tab='record'" @analysis="tab='analysis'" @evidence="showEvidence"><template #school-context><SchoolContextCards :data="schoolContext" :student="draft.student" :subjects="session.profile.selected_subjects" :locked="planLocked" @adopt="referenceSchoolTask" @adopt-activity="referenceSchoolActivity"/></template></StudentUnderstanding>
   <InterviewWorkspace v-if="teacher&&localMode&&health" v-show="tab==='interview'" :key="draft.id+session.id" :inert="!!operationBusy" :value="draft" :session-id="session.id" :health="health" :active="tab==='interview'&&!operationBusy" :parent-dirty="dirty" @dirty="interviewDirty=$event" @busy="interviewBusy=$event" @record="tab='record'"/>
@@ -589,8 +597,8 @@ onBeforeUnmount(()=>{clearTimeout(connectionTimer);clearTimeout(loginRefreshTime
    </aside>
   </section>
 
-  <section v-if="teacher&&tab==='record'" class="card">
-   <template v-if="!localMode"><div class="local-only"><Monitor :size="40"/><h2>학생부는 교사 PC에서 살펴봅니다.</h2><p>교사용 · Ollama 모델 필요</p><div class="button-row local-resource-buttons"><a class="secondary" href="/counseling/downloads/daeryun-counseling-local.zip" download><Download :size="16"/>로컬 실행기 다운로드</a><a class="secondary" href="/counseling/guide.html#local-analysis" target="_blank" rel="noopener noreferrer">설치 및 분석 안내 <ExternalLink :size="15"/></a></div><a class="primary" href="http://127.0.0.1:8765/counseling/" target="_blank" rel="noopener noreferrer">로컬 전략실 열기 <ExternalLink :size="16"/></a><small>먼저 로컬 실행기를 시작해 주세요. 로컬 학생부와 분석·파생 전략은 온라인 보관함으로 옮기지 않습니다.</small></div></template>
+  <section v-if="teacher&&tab==='record'" :class="localMode?'card':'record-online'">
+   <OnlineRecordAnalysis v-if="!localMode" :case-id="draft.id" :student-number="draft.student.student_number" :student-name="draft.student.name||''" :grade="draft.student.grade" :target-major="session.strategy?.target_major||session.profile?.target_major||''" :locked="locked" @apply="applyOnlineAnalysis"/>
    <template v-else><div class="section-heading"><div><h2>학생부 PDF 확인</h2><p>내용이 없거나 읽히지 않은 항목을 학생의 약점으로 판단하지 않습니다.</p></div></div><div v-if="health?.demo" class="inline-note warning"><AlertCircle :size="18"/><div><strong>제공된 합성 PDF만 사용할 수 있습니다.</strong><p>실제 학생부를 업로드하지 마세요. 이 모드는 교사 인증과 실제 상담 검토를 대신하지 않습니다.</p><div class="button-row"><button v-for="fixture in fixtures" :key="fixture.id" class="text-button" :disabled="!!busy" @click="fixturePdf(fixture.id)"><Download :size="15"/>{{fixture.title}}</button></div></div></div>
    <fieldset :disabled="locked"><div class="upload-area" :class="{'drag-active':pdfDragDepth>0&&!locked}" @dragenter="enterPdf" @dragover="dragPdf" @dragleave="leavePdf" @drop="dropPdf"><Upload :size="28"/><h3>{{pdfDragDepth&&!locked?'여기에 PDF를 놓으세요':record?'다른 PDF를 끌어 놓거나 선택':'학생부 PDF를 끌어 놓거나 선택'}}</h3><p>20MB, 80페이지 이내 · 원본과 추출 내용은 이 PC에 보관합니다.</p><button class="secondary" @click="pdfInput?.click()">PDF 파일 선택</button><span v-if="selectedPdf" class="selected-file" role="status">{{selectedPdf.name}}</span></div><div v-if="selectedPdf" class="upload-controls"><label>PDF 암호 <small>암호가 있는 파일만 입력</small><input v-model="pdfPassword" type="password" autocomplete="off"></label><button class="primary" @click="upload">항목 추출하기</button></div></fieldset>
    <fieldset :disabled="locked" class="extraction-options">

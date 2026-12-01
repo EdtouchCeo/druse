@@ -172,34 +172,52 @@
     }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-    /* Only the strategy landing screen uses this task selection layout. */
-    #sub-strategy { background:#fff; color:#262626; font-size:16px; line-height:1.7; }
-    #sub-strategy .strategy-page-title { display:block; margin:0 0 28px; padding:0; border:0; font-size:28px; font-weight:700; line-height:1.4; letter-spacing:-.03em; color:#171717; }
-    #sub-strategy .strategy-task { display:grid; grid-template-columns:minmax(0,1fr) 208px; align-items:start; gap:40px; margin:0; padding:28px 0; border:0; border-radius:0; box-shadow:none; background:transparent; }
-    #sub-strategy .strategy-task:first-of-type { padding-top:0; }
-    #sub-strategy .strategy-task + .strategy-task { border-top:1px solid #d4d4d4; }
-    #sub-strategy .strategy-task h3 { margin:0 0 10px; padding:0; border:0; font-size:20px; font-weight:700; line-height:1.5; letter-spacing:-.025em; color:#171717; }
-    #sub-strategy .strategy-task p { margin:0; font-size:16px; line-height:1.7; color:#262626; }
-    #sub-strategy h2, #sub-strategy h3, #sub-strategy p, #sub-strategy a { word-break:keep-all; overflow-wrap:anywhere; }
-    #sub-strategy .strategy-task .strategy-storage-note { margin-top:10px; color:#404040; }
-    #sub-strategy .strategy-task-actions { display:flex; flex-direction:column; align-items:stretch; gap:8px; }
-    #sub-strategy .strategy-task .strategy-condition { font-size:14px; text-align:center; color:#404040; }
-    #sub-strategy .strategy-primary, #sub-strategy .strategy-download { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:10px 18px; border:1px solid var(--primary); border-radius:5px; font-size:16px; font-weight:600; line-height:1.5; text-decoration:none; text-align:center; }
-    #sub-strategy .strategy-primary { background:var(--primary); color:#fff; }
-    #sub-strategy .strategy-primary:hover { background:#203f76; border-color:#203f76; text-decoration:none; }
-    #sub-strategy .strategy-download { background:#fff; color:var(--primary); }
-    #sub-strategy .strategy-download:hover { border-color:#203f76; color:#203f76; text-decoration:none; }
-    #sub-strategy .strategy-guide-link, #sub-strategy .strategy-access-link { display:inline-flex; align-items:center; min-height:44px; color:var(--primary); font-size:16px; text-decoration:underline; text-underline-offset:4px; }
-    #sub-strategy .strategy-guide-link { align-self:center; }
-    #sub-strategy .strategy-access { margin-top:4px; }
-    #sub-strategy a { transition:none; }
-    #sub-strategy a:focus-visible { outline:3px solid #1e40af; outline-offset:4px; }
-    @media(max-width:760px) {
-      #sub-strategy .strategy-page-title { margin-bottom:24px; }
-      #sub-strategy .strategy-task { grid-template-columns:minmax(0,1fr); gap:18px; padding:24px 0; }
-      #sub-strategy .strategy-task-actions { width:100%; }
-      #sub-strategy .strategy-task .strategy-condition { text-align:left; }
-      #sub-strategy .strategy-access { margin-top:0; }
+    /* 학종 전략 첫 화면: 대륜이 캐릭터와 두 가지 작업 카드 (2026-12 정리). */
+    #sub-strategy { --hj-navy:#1b3a70; --hj-deep:#122a54; --hj-gold:#e8a020; --hj-gold-soft:#fff6e3; --hj-line:#e3e8f0; color:#1e293b; font-size:16px; line-height:1.7; }
+    #sub-strategy h2, #sub-strategy h3, #sub-strategy p, #sub-strategy a, #sub-strategy li { word-break:keep-all; overflow-wrap:anywhere; }
+    #sub-strategy .hj-hero { position:relative; display:flex; align-items:center; gap:24px; padding:28px 32px; margin-bottom:22px; border-radius:20px; overflow:hidden; color:#fff; background:radial-gradient(90% 160% at 100% 0%, rgba(232,160,32,.22) 0%, rgba(232,160,32,0) 55%), linear-gradient(115deg,#122a54 0%,#1b3a70 60%,#24508f 100%); }
+    #sub-strategy .hj-hero::after { content:""; position:absolute; right:-70px; bottom:-110px; width:320px; height:320px; border-radius:50%; border:40px solid rgba(255,255,255,.06); pointer-events:none; }
+    #sub-strategy .hj-hero img { width:92px; height:92px; border-radius:50%; object-fit:cover; object-position:50% 15%; background:#fff; border:4px solid var(--hj-gold); flex-shrink:0; position:relative; z-index:1; }
+    #sub-strategy .hj-hero-copy { position:relative; z-index:1; }
+    #sub-strategy .hj-eyebrow { display:inline-block; margin-bottom:4px; color:var(--hj-gold); font-size:13px; font-weight:800; letter-spacing:.02em; }
+    #sub-strategy .hj-hero h2 { margin:0 0 6px; padding:0; border:0; color:#fff; font-size:30px; font-weight:800; line-height:1.35; letter-spacing:-.035em; }
+    #sub-strategy .hj-hero p { margin:0; color:rgba(255,255,255,.86); font-size:16px; }
+    #sub-strategy .hj-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+    #sub-strategy .hj-card { display:flex; flex-direction:column; gap:14px; padding:24px 24px 22px; border:1px solid var(--hj-line); border-radius:18px; background:#fff; box-shadow:0 1px 2px rgba(15,31,61,.05), 0 8px 22px -12px rgba(15,31,61,.18); }
+    #sub-strategy .hj-card-top { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; min-height:132px; padding:16px 18px 0; border-radius:14px; background:linear-gradient(160deg,#eef3fb 0%,#fff 100%); }
+    #sub-strategy .hj-card.analysis .hj-card-top { background:linear-gradient(160deg,var(--hj-gold-soft) 0%,#fff 100%); }
+    #sub-strategy .hj-card-top img { height:128px; width:auto; display:block; }
+    #sub-strategy .hj-tag { align-self:flex-start; padding:4px 11px; border-radius:999px; background:#fff; border:1px solid var(--hj-line); color:var(--hj-navy); font-size:13px; font-weight:700; white-space:nowrap; }
+    #sub-strategy .hj-card h3 { margin:0; padding:0; border:0; color:#0f1f3d; font-size:22px; font-weight:800; line-height:1.4; letter-spacing:-.03em; }
+    #sub-strategy .hj-card p { margin:0; color:#334155; font-size:16px; line-height:1.75; }
+    #sub-strategy .hj-points { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
+    #sub-strategy .hj-points li { position:relative; padding-left:22px; color:#334155; font-size:15px; line-height:1.65; }
+    #sub-strategy .hj-points li::before { content:""; position:absolute; left:4px; top:.6em; width:8px; height:8px; border-radius:50%; background:var(--hj-gold); }
+    #sub-strategy .hj-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:auto; padding-top:6px; }
+    #sub-strategy .hj-primary, #sub-strategy .hj-secondary { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:10px 20px; border-radius:12px; font-size:16px; font-weight:700; text-decoration:none; }
+    #sub-strategy .hj-primary { background:var(--hj-navy); color:#fff; border:1px solid var(--hj-navy); }
+    #sub-strategy .hj-primary:hover { background:var(--hj-deep); text-decoration:none; }
+    #sub-strategy .hj-secondary { background:#fff; color:var(--hj-navy); border:1px solid #cfd8e6; }
+    #sub-strategy .hj-secondary:hover { border-color:var(--hj-navy); text-decoration:none; }
+    #sub-strategy .hj-link { display:inline-flex; align-items:center; min-height:44px; color:var(--hj-navy); font-size:15px; font-weight:600; text-decoration:underline; text-underline-offset:4px; }
+    #sub-strategy .hj-card p.hj-note { padding:10px 14px; border-radius:10px; background:#f1f7f3; color:#1f4d36; font-size:14px; line-height:1.65; }
+    #sub-strategy .hj-flow { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:22px 0 0; padding:0; list-style:none; counter-reset:hj; }
+    #sub-strategy .hj-flow li { display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:14px; background:#f8fafd; border:1px solid var(--hj-line); font-size:15px; color:#334155; line-height:1.5; }
+    #sub-strategy .hj-flow li::before { counter-increment:hj; content:counter(hj); display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; flex-shrink:0; border-radius:50%; background:var(--hj-navy); color:#fff; font-weight:800; font-size:14px; }
+    #sub-strategy .hj-flow strong { display:block; color:#0f1f3d; font-size:16px; }
+    #sub-strategy .hj-access { margin-top:14px; }
+    #sub-strategy a:focus-visible { outline:3px solid #1e40af; outline-offset:3px; }
+    @media(max-width:900px) {
+      #sub-strategy .hj-cards, #sub-strategy .hj-flow { grid-template-columns:minmax(0,1fr); }
+    }
+    @media(max-width:600px) {
+      #sub-strategy .hj-hero { flex-direction:column; align-items:flex-start; gap:14px; padding:22px 20px; }
+      #sub-strategy .hj-hero img { width:68px; height:68px; border-width:3px; }
+      #sub-strategy .hj-hero h2 { font-size:25px; }
+      #sub-strategy .hj-card { padding:18px; }
+      #sub-strategy .hj-card-top img { height:108px; }
+      #sub-strategy .hj-card h3 { font-size:20px; }
+      #sub-strategy .hj-primary, #sub-strategy .hj-secondary { width:100%; }
     }
 
     /* ===== 카드 컴포넌트 ===== */
@@ -6713,33 +6731,52 @@
 <!-- ===== 2026학년도 대륜고등학교 동아리 현황 ===== -->
 <!-- ===== 학종 전략 (학생·학부모 안내 하위) ===== -->
 <div class="sub-panel" id="sub-strategy">
-    <h2 class="section-title strategy-page-title">학종 전략</h2>
-    <section class="strategy-task" aria-labelledby="strategy-online-title">
-      <div class="strategy-task-copy">
-        <h3 id="strategy-online-title">온라인 학종 전략 작성</h3>
-        <p>학생 자료를 바탕으로 교과·탐구·활동 계획을 작성합니다.<br>교사가 확정해 안내한 내용만 학생이 확인합니다.</p>
+    <header class="hj-hero">
+      <img src="img/daeryuni/face_sparkle.webp" alt="" width="92" height="92">
+      <div class="hj-hero-copy">
+        <span class="hj-eyebrow">학생부종합전형 준비</span>
+        <h2 class="strategy-page-title">학종 전략</h2>
+        <p>학생부를 읽고, 상담을 거쳐, 남은 학년의 학습·진로 전략을 세웁니다.</p>
       </div>
-      <div class="strategy-task-actions">
-        <a class="strategy-primary" id="strategy-open-counseling" href="/counseling/">전략실 열기</a>
-        <a class="strategy-guide-link" href="/counseling/guide.html">사용 안내</a>
-      </div>
-    </section>
-    <section class="strategy-task" aria-labelledby="strategy-local-title">
-      <div class="strategy-task-copy">
+    </header>
+    <div class="hj-cards">
+      <section class="hj-card" aria-labelledby="strategy-online-title">
+        <div class="hj-card-top"><span class="hj-tag">교사 · 학생</span><img src="img/daeryuni/pose_consult.webp" alt="" width="161" height="128" loading="lazy"></div>
+        <h3 id="strategy-online-title">학종 전략실</h3>
+        <p>학생별 전략을 기록하고 상담 내용을 반영해 교과·탐구·활동 계획을 세웁니다.</p>
+        <ul class="hj-points">
+          <li>교사가 확정해 안내한 전략만 학생에게 보입니다.</li>
+          <li>회차별 기록과 학생 안내 PDF를 저장할 수 있습니다.</li>
+        </ul>
+        <div class="hj-actions">
+          <a class="hj-primary" id="strategy-open-counseling" href="/counseling/">전략실 열기</a>
+          <a class="hj-link" href="/counseling/guide.html">사용 안내</a>
+        </div>
+      </section>
+      <section class="hj-card analysis" aria-labelledby="strategy-local-title">
+        <div class="hj-card-top"><span class="hj-tag">교사용 · 서버 AI</span><img src="img/daeryuni/pose_explore.webp" alt="" width="85" height="128" loading="lazy"></div>
         <h3 id="strategy-local-title">학생부 PDF 분석</h3>
-        <p>교사 PC에서 학생부를 분석하고 강점과 보완점을 확인합니다.</p>
-        <p class="strategy-storage-note">학생부 원문과 분석 결과는 교사 PC에 보관합니다.</p>
-      </div>
-      <div class="strategy-task-actions">
-        <p class="strategy-condition">교사용 · Ollama 모델 필요</p>
-        <a class="strategy-download" href="/counseling/downloads/daeryun-counseling-local.zip" download>로컬 앱 내려받기</a>
-        <a class="strategy-guide-link" href="/counseling/guide.html#local-analysis">설치 및 분석 안내</a>
-      </div>
-    </section>
-    <div class="strategy-access">
-      <a class="strategy-access-link" href="/counseling/guide.html#access-registration">이용 권한과 학생 등록 안내</a>
+        <p>학생부 PDF를 올리면 학업·진로·공동체 역량을 원문 근거와 함께 정리합니다.</p>
+        <ul class="hj-points">
+          <li>전략실에서 학생 선택 → 자료·분석 → <strong>학생부 PDF 분석</strong></li>
+          <li>강점·보완점을 바로 전략에 옮기고 PDF로 저장합니다.</li>
+        </ul>
+        <p class="hj-note">PDF 파일은 올리지 않습니다. 이름·학번·주민등록번호 등을 지운 글만 승인 교사 계정의 서버 AI로 보냅니다. 외부로 보내지 않으려면 로컬 앱(Ollama)을 씁니다.</p>
+        <div class="hj-actions">
+          <a class="hj-primary" href="/counseling/?open=record">전략실에서 분석하기</a>
+          <a class="hj-secondary" href="/counseling/downloads/daeryun-counseling-local.zip" download>로컬 앱 내려받기</a>
+        </div>
+      </section>
     </div>
+    <ol class="hj-flow" aria-label="학종 전략 진행 순서">
+      <li><span><strong>학생부 분석</strong>강점과 보완점 확인</span></li>
+      <li><span><strong>상담·전략 수립</strong>학생과 방향 합의</span></li>
+      <li><span><strong>교사 확정·안내</strong>학생에게 전략 공개</span></li>
+    </ol>
+    <div class="hj-access">
+      <a class="hj-link" href="/counseling/guide.html#access-registration">이용 권한과 학생 등록 안내</a>
     </div>
+</div>
 
 <div class="sub-panel" id="sub-club-stats">
   <style>

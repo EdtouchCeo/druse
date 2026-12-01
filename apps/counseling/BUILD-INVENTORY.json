@@ -1,16 +1,16 @@
 {
   "format": "daeryun-counseling-integration",
-  "created_at": "2026-11-17T05:37:48.177965+00:00",
+  "created_at": "2026-12-01T12:16:42.559065+00:00",
   "files": [
     {
       "path": ".gitignore",
-      "size": 65,
-      "sha256": "77940290dcbeea7d73afffd3d966ba239d9faab2168c0144a78990376951f89d"
+      "size": 70,
+      "sha256": "79487c74c4edfba87935a7fca0aa723c5d7745bb789f90255718e510800eda97"
     },
     {
       "path": "README.md",
-      "size": 16521,
-      "sha256": "5cd6a975dcd08297b0788a9f0ae993fee8d01087c862db5daa67b9ffaba085ca"
+      "size": 17020,
+      "sha256": "d22ee395b6cd85a4b8250c2e6bbf0e1f554c0b31e1a00cd70a618867403d2be5"
     },
     {
       "path": "VERIFICATION.md",
@@ -18,29 +18,64 @@
       "sha256": "864f9a016da025b56348fc4bc45066465f765923a79a68e7d2e90f7ef3de6fb9"
     },
     {
-      "path": "dist/assets/AdminPanel-CYqLKRdf.js",
-      "size": 16530,
-      "sha256": "7ad19acd44f89f176788e3087a2797a0d29aaf675f6a39ee24d78965d719759d"
+      "path": "dist/assets/AdminPanel-BGz5yYM-.js",
+      "size": 16563,
+      "sha256": "90fe25eaa5a4a91d5c36d5181d7ffe21c6bcd368a84f4c193c88bef3eb44e993"
     },
     {
-      "path": "dist/assets/cloudTransport-DR7f8ACw.js",
-      "size": 6687,
-      "sha256": "6c2d2b780aa356fc4a0c90f15323375633327df601ed453f6366cc089b97cd8a"
+      "path": "dist/assets/cloudTransport-CNsfIgrC.js",
+      "size": 4144,
+      "sha256": "18eda66ad89fd6347fb2574461a95cc7c81162b2fd24a1a6c779e3ea86583939"
     },
     {
-      "path": "dist/assets/index-CUimU_MW.css",
-      "size": 100110,
-      "sha256": "0fe305c1329cd38307b01aceea5e4670dcc33f8cdcb51059bbb25fa42b9ae0ae"
+      "path": "dist/assets/face_smile-J9VYbVBV.webp",
+      "size": 12732,
+      "sha256": "061bbb07478d6e1dc4a8d743c0487aab8219e6468fb348c86ba047aa3ce28453"
     },
     {
-      "path": "dist/assets/index-DyBmaxm4.js",
-      "size": 1031245,
-      "sha256": "0ec851f2ede44b4e431aec62e5f9b051490dd1c0693e210a81ff28b1602cbabb"
+      "path": "dist/assets/face_sparkle-Of0-AX0I.webp",
+      "size": 17006,
+      "sha256": "aab367f9680757f2dc6156f14d1b1fbd28857ba9a712da2b5bed77e6037b1e94"
     },
     {
-      "path": "dist/assets/localTransport-0RDVUV42.js",
-      "size": 3765,
-      "sha256": "69b6f0d77c7fa053426bcc0b0e7f81411f226891c3cb757b759dd7c6fb20b034"
+      "path": "dist/assets/face_thinking-E-_rrng-.webp",
+      "size": 15338,
+      "sha256": "f42fc6fa26d7f5467f4029a5f4bad8794c2097c3655105baa5bbe115d64fa2ff"
+    },
+    {
+      "path": "dist/assets/index-BDDmOodA.css",
+      "size": 114072,
+      "sha256": "e4ce11456ead3c14d2e530db95041d3868b66f7ea01f4da64bc66ff9bba97929"
+    },
+    {
+      "path": "dist/assets/index-qM1b9Kyw.js",
+      "size": 1038954,
+      "sha256": "67f1418f57a3d715ac60087e4b86902477e2d8e68c1c5fcc467d8936bfd33e2a"
+    },
+    {
+      "path": "dist/assets/localTransport-BfBTcPsm.js",
+      "size": 3798,
+      "sha256": "1ffc316ea74455ddf1ed800b6fabf8d0082432f79bfb98374c816f12efc90f30"
+    },
+    {
+      "path": "dist/assets/model-BAWxk_Yi.js",
+      "size": 24339,
+      "sha256": "1ba75f4d99374dc425e4775d0e6eaa4a2a5deff2dbf0f8853540d4357158f6b5"
+    },
+    {
+      "path": "dist/assets/pose_consult-D-00TyIO.webp",
+      "size": 40900,
+      "sha256": "a545cc39f8bc28aab78a85d9b19c2efdea095699e6f6bda22236eb3e5e83d64c"
+    },
+    {
+      "path": "dist/assets/pose_explore-CG82hPmE.webp",
+      "size": 31296,
+      "sha256": "6ac19966c997c1209f0b605c5055f78bdb3a6f3e330d07d1158163b13c63f0fb"
+    },
+    {
+      "path": "dist/assets/pose_maker-vK2F0ktU.webp",
+      "size": 28010,
+      "sha256": "86d54edbc235bd5a24ad626598943b41232c5e2da45d7e3c3aa49ef294abf120"
     },
     {
       "path": "dist/assets/school-logo-z178Sqr0.png",
@@ -49,8 +84,8 @@
     },
     {
       "path": "dist/index.html",
-      "size": 427,
-      "sha256": "174c78aaeec02954624f179bdd4044a0c41ac26e66de27cc48d0055b08a8a369"
+      "size": 512,
+      "sha256": "bb445eea82bd88ed77a5141defb1fa9057bdd4159370a9f798819f16f9b4e190"
     },
     {
       "path": "index.html",
@@ -59,28 +94,58 @@
     },
     {
       "path": "package-lock.json",
-      "size": 57098,
-      "sha256": "8ace4bdcca44b13316d4c3074bfe5d3c20a6bd59b186f0bad631a4732f68627b"
+      "size": 58872,
+      "sha256": "9dd611a78618649db9f5cb3c2997f4013fa2a3b273f502a450005c76be850654"
     },
     {
       "path": "package.json",
-      "size": 729,
-      "sha256": "56efde7f02f8c56eef71348db68fd6412d69e776d1808c58694dce0ad8fe10d0"
+      "size": 762,
+      "sha256": "1afd07d96d517eac963cab4822e27fc616c1d3c3a39ed8d7465873fde16f1b0a"
     },
     {
       "path": "playwright.config.ts",
-      "size": 683,
-      "sha256": "3d5a0139af3f960e874e3f38edb667c90af4d30f3fc0c28b7956dc30ad4abf13"
+      "size": 684,
+      "sha256": "3ec12bbac84d9495b47c0654e608ff77e390a458175c830ae5a7bb00c84a6497"
     },
     {
       "path": "playwright.local.config.ts",
-      "size": 355,
-      "sha256": "9f7fd6610de761500148be05a58e713bec4486a1f4cabd5499fb0b7efdf47601"
+      "size": 357,
+      "sha256": "f9f342f10ff79c3ab67bd35cddb0958da77a26320f82b05a5a12ad8913c6beb9"
     },
     {
       "path": "src/App.vue",
-      "size": 99961,
-      "sha256": "3475eca7c5aa0734d51580c62d9157a94b5ce27e0630e9ce5ecfb4c190350446"
+      "size": 101031,
+      "sha256": "81daeb08267b72cd0dff7dc32b58b3b6c55621fe32396fec933dd56e44ff7692"
+    },
+    {
+      "path": "src/assets/daeryuni/face_smile.webp",
+      "size": 12732,
+      "sha256": "061bbb07478d6e1dc4a8d743c0487aab8219e6468fb348c86ba047aa3ce28453"
+    },
+    {
+      "path": "src/assets/daeryuni/face_sparkle.webp",
+      "size": 17006,
+      "sha256": "aab367f9680757f2dc6156f14d1b1fbd28857ba9a712da2b5bed77e6037b1e94"
+    },
+    {
+      "path": "src/assets/daeryuni/face_thinking.webp",
+      "size": 15338,
+      "sha256": "f42fc6fa26d7f5467f4029a5f4bad8794c2097c3655105baa5bbe115d64fa2ff"
+    },
+    {
+      "path": "src/assets/daeryuni/pose_consult.webp",
+      "size": 40900,
+      "sha256": "a545cc39f8bc28aab78a85d9b19c2efdea095699e6f6bda22236eb3e5e83d64c"
+    },
+    {
+      "path": "src/assets/daeryuni/pose_explore.webp",
+      "size": 31296,
+      "sha256": "6ac19966c997c1209f0b605c5055f78bdb3a6f3e330d07d1158163b13c63f0fb"
+    },
+    {
+      "path": "src/assets/daeryuni/pose_maker.webp",
+      "size": 28010,
+      "sha256": "86d54edbc235bd5a24ad626598943b41232c5e2da45d7e3c3aa49ef294abf120"
     },
     {
       "path": "src/assets/school-logo.png",
@@ -89,8 +154,8 @@
     },
     {
       "path": "src/components/ActivityStrategy.vue",
-      "size": 1763,
-      "sha256": "5d1f7c8d61668ac4d20332dcd894a513e4b49392a46b74e551df0c7030c93784"
+      "size": 1783,
+      "sha256": "b606e281b0b6f679e393da28438d3838cea4a8dabb19435f7082ddc5f7204795"
     },
     {
       "path": "src/components/AdminPanel.vue",
@@ -109,18 +174,18 @@
     },
     {
       "path": "src/components/AnalysisReport.vue",
-      "size": 3633,
-      "sha256": "ed2086a9acc18ca505d7e2d67535712c1bbd22756aa6f4b76c8a9c6e20483b9b"
+      "size": 3634,
+      "sha256": "bb9b67d948fc691064a1033e41b9b265f7b8d84f3450e3b343370f4cf3564c22"
     },
     {
       "path": "src/components/CaseActionsDialog.vue",
-      "size": 5679,
-      "sha256": "a5a79274132b633656da03b2fea2d54f8fe154dcc83d134c439edf215d92b802"
+      "size": 5722,
+      "sha256": "16d7ef0aa853d508e13032ee8ed2860e5bb1bc3802937dc2b82cbb05c4e80f30"
     },
     {
       "path": "src/components/ConnectionStatus.vue",
-      "size": 3076,
-      "sha256": "a794a0eb4308b914aaa4a9d74da6ea92d6a78e1ab18af2c71c9757ac40348929"
+      "size": 3103,
+      "sha256": "8b1fa942be5e2545b929301a21f769b910ba4514d2e96090b48b0aaffc442538"
     },
     {
       "path": "src/components/ConsultationEditor.vue",
@@ -129,8 +194,8 @@
     },
     {
       "path": "src/components/FieldExample.vue",
-      "size": 177,
-      "sha256": "d31f8bed4ea16b32b0fb6c2b05a4b78fa9df98a863ebf5cb9275166df00c1b86"
+      "size": 183,
+      "sha256": "04ed6439950c3dc2e5b4781ebc4954dbf388d81ef7393a88bdae5186786a0003"
     },
     {
       "path": "src/components/InterviewWorkspace.vue",
@@ -139,53 +204,58 @@
     },
     {
       "path": "src/components/LocalJobStatus.vue",
-      "size": 5169,
-      "sha256": "7d66f4bc5555a286dabaeafb609c7824a291708abd3ca72a1e063526ebc14b3c"
+      "size": 5226,
+      "sha256": "cbc78eed4e9fedc304bf77d42da935f98cc387eb1cf22e8b6b1919f920029078"
+    },
+    {
+      "path": "src/components/OnlineRecordAnalysis.vue",
+      "size": 17004,
+      "sha256": "9bb4af871186906ed516590b3363ea8586c109a01418677a320313a74c27480d"
     },
     {
       "path": "src/components/PreparationDashboard.vue",
-      "size": 31241,
-      "sha256": "484d863f83e58d8415fee1abd01c664442ba6a69c7eea3fc040f15f73c4e4bb1"
+      "size": 31242,
+      "sha256": "507b1be5118023bd6af511c9ceccad4dd9ea34bc13e7e09a5e327d59a2c57385"
     },
     {
       "path": "src/components/ProfileEditor.vue",
-      "size": 4279,
-      "sha256": "731c9f4964f961c2fbed6aad5a12cd0c0e1797ba61289d5f4619727af7911b70"
+      "size": 4288,
+      "sha256": "8d2b3e1b6b0b2e1731e1c4f3e7d8e7cc53cd07b665861c4daf4b4539da52921a"
     },
     {
       "path": "src/components/RecordEvidence.vue",
-      "size": 4187,
-      "sha256": "b169fcd617126eb49ceaa01ada8f2bde0cbe3861a69e3fb8af647ef825bad502"
+      "size": 4226,
+      "sha256": "87e7f9d25a136097c0797327a4423afd7e3548246b214b802fd39ff3188b6d09"
     },
     {
       "path": "src/components/ResultText.vue",
-      "size": 2635,
-      "sha256": "4c4f23ce5c7bbe41c09395da01892319d4b6f09fe5fb57fe78a0652a7854840b"
+      "size": 2639,
+      "sha256": "36cb09af082bc2132c6a7c25b6993194c6d42632af14b1cd0ead7d4e66ac9b28"
     },
     {
       "path": "src/components/SchoolContextCards.vue",
-      "size": 6559,
-      "sha256": "9a5dd44cbbfab261b47fabdbe0d3461bfaeb36c22408c471d67b47f0b23c9dfa"
+      "size": 6614,
+      "sha256": "5eeb7b6acd5ea4f4e89266e9982b68d39ee4ff6b9cf51ac2dcbcb85290a33443"
     },
     {
       "path": "src/components/StrategyEditor.vue",
-      "size": 2702,
-      "sha256": "272748b6f04278a9673ae4bf6d2c6a98fc4de3f4095cb28c3fca472926f65ed3"
+      "size": 2714,
+      "sha256": "8ab0789634590d87a44260e88d0722fcb2d909fcadfe058219bcc2128aaf57f8"
     },
     {
       "path": "src/components/StructuredAnalysis.vue",
-      "size": 7396,
-      "sha256": "c7664383c0d2c8a1c7c1eab95ed0680318e40c8fcf98996eeb9c143652da95a3"
+      "size": 7405,
+      "sha256": "b8695b08ca894877d78ef47b5bb4c60b3478ddc370455c3d14f9a5dbb13da34e"
     },
     {
       "path": "src/components/StudentResult.vue",
-      "size": 5040,
-      "sha256": "95a5f776ac7c6272dfc4b722739b6cc4d77b040fb32c74829bd18efd0e6cb2b8"
+      "size": 5058,
+      "sha256": "cc8c15850fc124030e274d56108524f54ddfc011c336b3f572ae3c159d45156b"
     },
     {
       "path": "src/components/StudentUnderstanding.vue",
-      "size": 7062,
-      "sha256": "d78f36d3817f7cc198b8f285966540c8572a66cd8244f174a1f3cdaea605e518"
+      "size": 7070,
+      "sha256": "6caf5a5c2d14746575a0e46e6e37c9f2c674f42af0376c0abe91224b9c7a1d85"
     },
     {
       "path": "src/data/admissions.json",
@@ -194,8 +264,8 @@
     },
     {
       "path": "src/data/analysis-criteria.json",
-      "size": 3518,
-      "sha256": "c972cd04d8ab3c3d72645841e6deb384877ec218381d2a3c971018c99cc6df36"
+      "size": 3542,
+      "sha256": "9146fa1106fb21518119722a6104285427b60376a8295c6293010bacedc53bd7"
     },
     {
       "path": "src/data/private-strategy-taxonomy.json",
@@ -204,13 +274,13 @@
     },
     {
       "path": "src/data/school-context.json",
-      "size": 454252,
-      "sha256": "be58d67726d9135b54dfff0d3ff097033d027d3a6648ef60dfd8b0fd76a15113"
+      "size": 454253,
+      "sha256": "2d118b80c1c30c7f1912aae33413d94c8fb840f9b0f973847d2338bfecd4d427"
     },
     {
       "path": "src/lib/activityStrategy.ts",
-      "size": 1257,
-      "sha256": "aba5a2c7a802bb044474c446dd4720405177c9cf12377061c2a678f10515b5fa"
+      "size": 1276,
+      "sha256": "ff9734eb77885b03e9be14bf1955e1b1788763cabbfda35067a815ec928999bf"
     },
     {
       "path": "src/lib/admin.ts",
@@ -224,13 +294,13 @@
     },
     {
       "path": "src/lib/analysisPresentation.ts",
-      "size": 2371,
-      "sha256": "34188db53ab77f12b857ad7b3e8720383718bcf74ee1c15db2c0b366775004b0"
+      "size": 2400,
+      "sha256": "8a1224724d15b872b33a32677d43e2b69d6f93855c5435a696d2d2b6f8cda252"
     },
     {
       "path": "src/lib/authBridge.ts",
-      "size": 3205,
-      "sha256": "a385dabb9357fe6e2da750627c99814a4946106ccb4d81dad3bee9a222ad5161"
+      "size": 3240,
+      "sha256": "95bab0b7d96132cf0d2fa719d2b3f83848177b81e8216cb9886cbafae19d7781"
     },
     {
       "path": "src/lib/cloudTransport.ts",
@@ -239,53 +309,58 @@
     },
     {
       "path": "src/lib/dashboardReadability.ts",
-      "size": 1987,
-      "sha256": "53899b475692a66118fe4e04a588f6796cde96975726b7f3189a91dc8813b3bd"
+      "size": 2012,
+      "sha256": "318af8cf172c7f67562437fc1bcc476a317f40d2915bf238ba374663c5ecd32f"
     },
     {
       "path": "src/lib/inputExamples.ts",
-      "size": 7753,
-      "sha256": "a443b8df744e652b76065007c2648051c78888c4ff6bf3e3f5795994ca7724a8"
+      "size": 7764,
+      "sha256": "f35730bf2b5a6606c54f354402bbfa7f1edd6f86858319d2efe6eda6bda93cd5"
     },
     {
       "path": "src/lib/interview.ts",
-      "size": 2695,
-      "sha256": "82493b488fe0035bd26c48b2ca02a1474f4d520bd845a5b60e2c83fb3cadf14d"
+      "size": 2716,
+      "sha256": "6f477591afc607282680ab0b45ae0f89b94ea649989a07ae7ec90152f906578d"
     },
     {
       "path": "src/lib/localTransport.ts",
-      "size": 5699,
-      "sha256": "a97dc0f3bb1dd6f0ee10b550f358e75a6b032c206d8b6918835e39beca2cf7a7"
+      "size": 5707,
+      "sha256": "ea680f8ac3eee33aec8cbf6f44175d425dce4fd140e50f5fb88beb56b048eeef"
     },
     {
       "path": "src/lib/model.ts",
-      "size": 8921,
-      "sha256": "520abb474b301b6c7174c5622d13bcf896c1701db75be7b5e2c13236e06cb97b"
+      "size": 8927,
+      "sha256": "0ab8b1ba0d36e80d69d441a6adff0386a934bbe5e1bde6ffe4f8f116057045f0"
+    },
+    {
+      "path": "src/lib/onlineRecord.ts",
+      "size": 18094,
+      "sha256": "21e7a5774ee2b908c7ce1a95c4052584cd723e873462d6c0018a4e9fc2c07154"
     },
     {
       "path": "src/lib/preparationReports.ts",
-      "size": 17101,
-      "sha256": "f139832c5fc41a1640529b2d68da98cbb57c2b06fe7010fcfc417038c8a0b11c"
+      "size": 17254,
+      "sha256": "9c438a43f9c3f41dcf2b0dfa9169fc021506410ce9d894d0f3e5855e8aeee18e"
     },
     {
       "path": "src/lib/profile.ts",
-      "size": 16480,
-      "sha256": "9ff65178a838c3c4d5df7a91f488e012bb72d870efa752b21dec58c8e895777c"
+      "size": 16511,
+      "sha256": "c2a9a4bb9dc437e4e4212290c8ec69baab5b08210f04faec9e0da705039037b4"
     },
     {
       "path": "src/lib/reportContent.ts",
-      "size": 5456,
-      "sha256": "648b72814443c3d7c9533d33155b01704fabc12a100fe18017cf524f15e1a402"
+      "size": 5513,
+      "sha256": "09baadee9d1c9595ba0b05300e154b2d7b64b2b66ed5ebd01f156b2e024a2363"
     },
     {
       "path": "src/lib/reports.ts",
-      "size": 748,
-      "sha256": "d0eb4e52d473cd873f167ed53651c07cd10c3f50eabb96e2de9a75ec1cb7c7d5"
+      "size": 758,
+      "sha256": "a72be5b9201d36a8251ba22bf5e28f12974f166f71c7b87c5e26e45e3cb67d69"
     },
     {
       "path": "src/lib/schoolContext.ts",
-      "size": 11718,
-      "sha256": "581c2338e4d0591c612bc4b2dc1831bbf41a8c94170d80fa0b52f15cda7e5d1b"
+      "size": 11807,
+      "sha256": "5f3903ed8bcf0c1233b1a7d43ceb5404450c1446123730aef2457bbd726df891"
     },
     {
       "path": "src/lib/schoolSession.ts",
@@ -294,8 +369,8 @@
     },
     {
       "path": "src/lib/strategyPreparation.ts",
-      "size": 13829,
-      "sha256": "6b2fc27719b23a1bd9ad65eb02b5b64faf41ce9a0c4251188411e88569521277"
+      "size": 13967,
+      "sha256": "96aee5230ad892b9e5ed438567a543d9b06e660d3f6ca426ba1e1b50900e2324"
     },
     {
       "path": "src/lib/students.ts",
@@ -304,28 +379,33 @@
     },
     {
       "path": "src/lib/transport.ts",
-      "size": 1533,
-      "sha256": "f6a68f0ba35fcb03daf7b61dd40e62a4af1478deb55be195c7c21a7d38f9bedf"
+      "size": 1550,
+      "sha256": "617244afeb9c62488f01741af44006fbc937326f5f5d94f962a4613d33482577"
     },
     {
       "path": "src/lib/types.ts",
-      "size": 7414,
-      "sha256": "c8949bab8bcb90f25dc357fcfa17c2f13bcf40c0fd56112f24333fafd599b435"
+      "size": 7433,
+      "sha256": "b3b82f45be168d7746ecb1f2838998d28192202dc10cd05dd7961bb7fdac7f8e"
     },
     {
       "path": "src/lib/workflow.ts",
-      "size": 5704,
-      "sha256": "a5fb1245c2fd10a9856e44c2f7aef8158b3c775c7e23812561ff4fcff8250be2"
+      "size": 5771,
+      "sha256": "1804f09169055d31d0bd29c2d2bc2d8025d3f6d9299928283839aaede264725c"
     },
     {
       "path": "src/main.ts",
-      "size": 110,
-      "sha256": "376d6b79d3eb52d0193d316f5b32e23251fc6d54ff0fa84094a3552e28e1286b"
+      "size": 133,
+      "sha256": "cb898f71a011c9f948c9e1ee0e49e4303a8df4f9da0932bd087cd90ed4b926d6"
+    },
+    {
+      "path": "src/refresh.css",
+      "size": 15233,
+      "sha256": "d45f16d44c9ddc02ecb0b8e59a5018c10ebaa8c3b4aedc2b7ec0f94b8f05f2e7"
     },
     {
       "path": "src/style.css",
-      "size": 68322,
-      "sha256": "51076a122c069a36d8fc816c84ce848ea9b7f814a8f3ca3b4d4cca653dc8d9ca"
+      "size": 68333,
+      "sha256": "14193261e62e8f01241634e6c1042c5847da2624ecc3ca69398267e9f4815b36"
     },
     {
       "path": "tests/access-state.spec.ts",
@@ -334,8 +414,8 @@
     },
     {
       "path": "tests/activityStrategy.test.ts",
-      "size": 2491,
-      "sha256": "79860439edad881f0f18687defba473a3e38361759554f266181d456cfda980e"
+      "size": 2521,
+      "sha256": "16acabff81a686c27821a003a3a620c6ac646c0ea872e21ac3042a60711669ed"
     },
     {
       "path": "tests/admin.spec.ts",
@@ -349,33 +429,33 @@
     },
     {
       "path": "tests/admissionTargets.test.ts",
-      "size": 3183,
-      "sha256": "cfe59f063ba2cf4f53c121d5992bd72884b11a999e4f916b2fcef2878850fa31"
+      "size": 3219,
+      "sha256": "b66cc922543695d5771124046c3c4270cbc05e572d6e18e5864026153029ff1b"
     },
     {
       "path": "tests/aiStudentMetadata.test.ts",
-      "size": 1454,
-      "sha256": "27ec2a1476787c5c7867d4bb584449c56bac8387e18f2411f37e8b4a6cb5c044"
+      "size": 1474,
+      "sha256": "ffe14d46ae3d88970b225adbcad64bd1dc8bbc87b88e4c21bcafc5af8764c3e6"
     },
     {
       "path": "tests/analysis-report.spec.ts",
-      "size": 12817,
-      "sha256": "c0d4e04a6742901f3ff02c3aad8c480b7113c245b9fe8c1697efb58422ed0687"
+      "size": 12970,
+      "sha256": "ac73982bad8e556dad6a848906ff5184c4d52530cc9035b16793eaa1c3cfc73b"
     },
     {
       "path": "tests/analysisPresentation.test.ts",
-      "size": 3730,
-      "sha256": "b9915709407c245c45272a54c95019cab39304905b7e3d56cd322cbca80369b0"
+      "size": 3767,
+      "sha256": "d94475de90f67a6ff7798610ad04f50e84d55759c0dd58757c3601dad9167321"
     },
     {
       "path": "tests/auth.spec.ts",
-      "size": 16786,
-      "sha256": "5fa781f0a4c1cc6e417f3abbc2bb88588e8d5e14ce76295dce668dd7bdbd8a86"
+      "size": 16963,
+      "sha256": "71576bdc661643433db56b48a634788c09944402c9213ce03cdc510fc85bb0ac"
     },
     {
       "path": "tests/auth.test.ts",
-      "size": 7246,
-      "sha256": "54ae2ee76f3ab1ebfb22dab59405fbcb2b2d3728b5291001591a9670f7880f21"
+      "size": 7303,
+      "sha256": "748716e8670c7146f300b1018c7a5baa42cb4c19ed22e8440432b6528131b0a6"
     },
     {
       "path": "tests/case-actions.spec.ts",
@@ -384,43 +464,43 @@
     },
     {
       "path": "tests/cloud.spec.ts",
-      "size": 25494,
-      "sha256": "9faf5fbf9494d9871d461b3fe0eebc81e18a43fb5159d9cfc1194e08030fa699"
+      "size": 25212,
+      "sha256": "8ffc654fc26f141cd149716e6ea93077d9e10f26969e4335229e7056b6b3c926"
     },
     {
       "path": "tests/core.test.ts",
-      "size": 12235,
-      "sha256": "b35d19bd41a940650b9e6bc4fe1f785914f2c96781635df70d2cb43f62d5ffbd"
+      "size": 12245,
+      "sha256": "b038a63e3019d0aa32150df535c7a2bc7099206a698f22a41edd91f7df92bfc8"
     },
     {
       "path": "tests/fixtures/exportStudentResult.ts",
-      "size": 352,
-      "sha256": "9d835205940841d9f00d75d038793473934b5c0ad5479e113cea8235dd52a3c8"
+      "size": 357,
+      "sha256": "756db0ca54a01a4f7c2970dc9e7ddc9dbb01e446fa44ddca795989b66a089091"
     },
     {
       "path": "tests/fixtures/intuitive.ts",
-      "size": 5323,
-      "sha256": "c09fa1ff04a3ecf1f2cc0ff844c0de15b10cb6f5c36983f0c1e9285c980f6680"
+      "size": 5375,
+      "sha256": "b266869cfae2c80cdf514125314b2ac2ae152f35bfb4ce1f52b1b3a2dab7b157"
     },
     {
       "path": "tests/fixtures/studentResult.ts",
-      "size": 4536,
-      "sha256": "52912e87ec7bb46a3047c76f5ab675ab1eeb3f6499dbf178f1caad4597f09080"
+      "size": 4569,
+      "sha256": "25123767fdecce34b2b3a0b83b392713d7b90345089a14f4af6cf3409f21407c"
     },
     {
       "path": "tests/guidance.test.ts",
-      "size": 1945,
-      "sha256": "6c88cc212231c2ca2038377484e5f3dbc0ebb4d6f65e26eadeb40e2e6e48eefb"
+      "size": 1974,
+      "sha256": "70df689f70ed18f7a0d4a593c837358bb64ee325b680c0d3f3ffb6b303d56a67"
     },
     {
       "path": "tests/interview.spec.ts",
-      "size": 4479,
-      "sha256": "0ba95c606fdb91e768769e5b70ff9adb2be6733990a671e51eca76f73d044bb8"
+      "size": 4531,
+      "sha256": "02307e8c3a30363a228f8cc53583b7c69dab38d0da6660c983335890553acbb9"
     },
     {
       "path": "tests/intuitive.spec.ts",
-      "size": 23365,
-      "sha256": "1dc6649680f34ec2be6490614aaa159a1eb9fad5b9c141e5aaf307933252e202"
+      "size": 23468,
+      "sha256": "edb480bad69fe94f3435f9b5dc91a5f46966e47ca826d8bf0cfdb098e0b0a003"
     },
     {
       "path": "tests/local.spec.ts",
@@ -428,39 +508,44 @@
       "sha256": "399cda763d915a13e5e732ff7c4ccbf4c7930331a424ca9ea033df99e820cc4a"
     },
     {
+      "path": "tests/onlineRecord.test.ts",
+      "size": 5488,
+      "sha256": "7edf32f4bb3709c32211920dea4a40ec73e855747220dcd057e7a5533879d2d2"
+    },
+    {
       "path": "tests/preparation-dashboard.spec.ts",
-      "size": 19613,
-      "sha256": "557e79de7972f727588f0d33d2c75d225f65678bd6db5a1ec8665f96a8cb345f"
+      "size": 19836,
+      "sha256": "8e08593315736c067938d4674d40dcb3a6f35ba8a37b3ab4d7878c18223bb591"
     },
     {
       "path": "tests/preparationReports.test.ts",
-      "size": 12628,
-      "sha256": "7955a92d30928f245c984248518bdb8b238620d037612607880b2084e9065648"
+      "size": 12741,
+      "sha256": "8178f423e45f1129bbc03398478ec657b394c670ded32008d25cbbd78e677e32"
     },
     {
       "path": "tests/privatePreparation.test.ts",
-      "size": 4838,
-      "sha256": "e108cd181b070040381479dc5123eab04157ec65896e2d31e449380010499a94"
+      "size": 4901,
+      "sha256": "7e6b7191fc17c413a418b70808317f4bd922d0d3b0d7f2a0afc2316ca0359680"
     },
     {
       "path": "tests/profile.test.ts",
-      "size": 10635,
-      "sha256": "83230fcef01bdc88c39a066348723ee22e2a6ebcd98c90771d29c5cf0cf0894e"
+      "size": 10674,
+      "sha256": "51370fce6b9bab740940d9e7fdd3371de395312b6ec48f2547694160b510457b"
     },
     {
       "path": "tests/recordTools.spec.ts",
-      "size": 15307,
-      "sha256": "61ca22d1b3a126a89b49de3c77969051381a8206a9552c27865b016f1f7d904b"
+      "size": 15354,
+      "sha256": "6c2b6e5c425eec0cea72631fcb2494bd9e10d05e4774c0c5803fdded9bfcebdb"
     },
     {
       "path": "tests/recovery.spec.ts",
-      "size": 2236,
-      "sha256": "313c2934523ce79e0bfc96fd779872917f429a4f7408936e6d3f95e704149deb"
+      "size": 2267,
+      "sha256": "84d7db21b3332321ca6ab85984ec80c8d27fdc249c5000f6540c840ac43757fe"
     },
     {
       "path": "tests/reportContent.test.ts",
-      "size": 4814,
-      "sha256": "4e57e4577475159f5081228c6c88af3dc333c8e557aa4e1cd4727316081ce39e"
+      "size": 4869,
+      "sha256": "736057a09244ec44c967d853961c8129a57944b5897b54247e3a15c8db79c795"
     },
     {
       "path": "tests/reports.test.ts",
@@ -469,8 +554,8 @@
     },
     {
       "path": "tests/schoolContext.test.ts",
-      "size": 14100,
-      "sha256": "2b340ace4e1768e0ab14125fb9a3d8748d6319b3db63bc6dcd71380a82234a61"
+      "size": 14306,
+      "sha256": "a82aa8db5f36a68d7a924a3516fefb0860ebcdfafe6eb1a7f3bec6e5046060d9"
     },
     {
       "path": "tests/schoolSession.test.ts",
@@ -479,13 +564,13 @@
     },
     {
       "path": "tests/strategyPreparation.test.ts",
-      "size": 12415,
-      "sha256": "0acef83f7f043ed1b9de39d13a2a2b17b4086e9f41abd56224f7ca82a79d7c11"
+      "size": 12574,
+      "sha256": "80e884b535e042c1bb77cd2681261508c3c146596f74a754744d3611cf199d71"
     },
     {
       "path": "tests/studentResult.spec.ts",
-      "size": 11643,
-      "sha256": "9ca36b2e20a63709eb880658a1bcbd3c79da27585fbfa0c9f0b9012fee145c93"
+      "size": 11781,
+      "sha256": "3b8a6f1b28ee34b5bfd8d428fa9f172df58b888b3f4ad4ab5e2ddf9ed0be24f4"
     },
     {
       "path": "tests/students.test.ts",
@@ -494,55 +579,90 @@
     },
     {
       "path": "tests/synthesis.spec.ts",
-      "size": 2101,
-      "sha256": "8da4744e2d611bcc2fb9ad697ea9ff33d38a590928a40d2f7764f7aaab8b26ff"
+      "size": 2129,
+      "sha256": "487a5767f5e731874e581f5f87b88517ef76d72657af7eeb07e898a797817844"
     },
     {
       "path": "tests/ui.spec.ts",
-      "size": 31832,
-      "sha256": "b78db0c202bc3a4ce116e86a3a28e5bea54cfb6e281cbb3b9f508d947b94062c"
+      "size": 31860,
+      "sha256": "a6db7dc426d481095d0442d7a010e2da49d8b610ce2bccfcd5100fe3f7361a71"
     },
     {
       "path": "tests/workflow.test.ts",
-      "size": 6460,
-      "sha256": "4152791616f6b8bea3c4658b5aa43a7135d604347e50ed6dd9ec54f2205adb8e"
+      "size": 6463,
+      "sha256": "4bda9714675315c3816812c3516ac7e4518bd31120c2c7aaa22772af9ab880a9"
     },
     {
       "path": "tsconfig.json",
-      "size": 373,
-      "sha256": "43afe2fae5deeff7cb20c2de89b6a1c39140a1c72a9e8b14f732e933948c105c"
+      "size": 377,
+      "sha256": "0657fabb83ca3e1f99a0d42252dc2e3e8cdb0ddc5f21afc89ed8ac8e59dfc04b"
     },
     {
       "path": "vite.config.ts",
-      "size": 274,
-      "sha256": "4c643efaa2a2fb1b5f5eb7dd5cd1c843bea3a0d022c6ec4912f35ea668ddda1d"
+      "size": 281,
+      "sha256": "64e48ebdde0b72b7a8b39b0cce81b7ad914c09993c5f16a6d4072d91daf2086a"
     }
   ],
   "web_files": [
     {
-      "path": "assets/AdminPanel-CYqLKRdf.js",
-      "size": 16530,
-      "sha256": "7ad19acd44f89f176788e3087a2797a0d29aaf675f6a39ee24d78965d719759d"
+      "path": "assets/AdminPanel-BGz5yYM-.js",
+      "size": 16563,
+      "sha256": "90fe25eaa5a4a91d5c36d5181d7ffe21c6bcd368a84f4c193c88bef3eb44e993"
     },
     {
-      "path": "assets/cloudTransport-DR7f8ACw.js",
-      "size": 6687,
-      "sha256": "6c2d2b780aa356fc4a0c90f15323375633327df601ed453f6366cc089b97cd8a"
+      "path": "assets/cloudTransport-CNsfIgrC.js",
+      "size": 4144,
+      "sha256": "18eda66ad89fd6347fb2574461a95cc7c81162b2fd24a1a6c779e3ea86583939"
     },
     {
-      "path": "assets/index-CUimU_MW.css",
-      "size": 100110,
-      "sha256": "0fe305c1329cd38307b01aceea5e4670dcc33f8cdcb51059bbb25fa42b9ae0ae"
+      "path": "assets/face_smile-J9VYbVBV.webp",
+      "size": 12732,
+      "sha256": "061bbb07478d6e1dc4a8d743c0487aab8219e6468fb348c86ba047aa3ce28453"
     },
     {
-      "path": "assets/index-DyBmaxm4.js",
-      "size": 1031245,
-      "sha256": "0ec851f2ede44b4e431aec62e5f9b051490dd1c0693e210a81ff28b1602cbabb"
+      "path": "assets/face_sparkle-Of0-AX0I.webp",
+      "size": 17006,
+      "sha256": "aab367f9680757f2dc6156f14d1b1fbd28857ba9a712da2b5bed77e6037b1e94"
     },
     {
-      "path": "assets/localTransport-0RDVUV42.js",
-      "size": 3765,
-      "sha256": "69b6f0d77c7fa053426bcc0b0e7f81411f226891c3cb757b759dd7c6fb20b034"
+      "path": "assets/face_thinking-E-_rrng-.webp",
+      "size": 15338,
+      "sha256": "f42fc6fa26d7f5467f4029a5f4bad8794c2097c3655105baa5bbe115d64fa2ff"
+    },
+    {
+      "path": "assets/index-BDDmOodA.css",
+      "size": 114072,
+      "sha256": "e4ce11456ead3c14d2e530db95041d3868b66f7ea01f4da64bc66ff9bba97929"
+    },
+    {
+      "path": "assets/index-qM1b9Kyw.js",
+      "size": 1038954,
+      "sha256": "67f1418f57a3d715ac60087e4b86902477e2d8e68c1c5fcc467d8936bfd33e2a"
+    },
+    {
+      "path": "assets/localTransport-BfBTcPsm.js",
+      "size": 3798,
+      "sha256": "1ffc316ea74455ddf1ed800b6fabf8d0082432f79bfb98374c816f12efc90f30"
+    },
+    {
+      "path": "assets/model-BAWxk_Yi.js",
+      "size": 24339,
+      "sha256": "1ba75f4d99374dc425e4775d0e6eaa4a2a5deff2dbf0f8853540d4357158f6b5"
+    },
+    {
+      "path": "assets/pose_consult-D-00TyIO.webp",
+      "size": 40900,
+      "sha256": "a545cc39f8bc28aab78a85d9b19c2efdea095699e6f6bda22236eb3e5e83d64c"
+    },
+    {
+      "path": "assets/pose_explore-CG82hPmE.webp",
+      "size": 31296,
+      "sha256": "6ac19966c997c1209f0b605c5055f78bdb3a6f3e330d07d1158163b13c63f0fb"
+    },
+    {
+      "path": "assets/pose_maker-vK2F0ktU.webp",
+      "size": 28010,
+      "sha256": "86d54edbc235bd5a24ad626598943b41232c5e2da45d7e3c3aa49ef294abf120"
     },
     {
       "path": "assets/school-logo-z178Sqr0.png",
@@ -551,8 +671,8 @@
     },
     {
       "path": "index.html",
-      "size": 427,
-      "sha256": "174c78aaeec02954624f179bdd4044a0c41ac26e66de27cc48d0055b08a8a369"
+      "size": 512,
+      "sha256": "bb445eea82bd88ed77a5141defb1fa9057bdd4159370a9f798819f16f9b4e190"
     }
   ]
 }

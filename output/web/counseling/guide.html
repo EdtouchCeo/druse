@@ -33,7 +33,7 @@ h3{font-size:1.05rem;line-height:1.55;margin:24px 0 12px;color:var(--text)}.guid
 <strong>대시보드의 세 단계:</strong> 학생부 분석 → 대학·학과 준비 → 질문 중심 학습</p>
 <p>교사 관찰·상담·의견은 선택 입력입니다. 학생부 분석은 이 PC의 로컬 AI로 처리하고, 두 후속 전략은 허용된 분류로 변환한 학습 정보와 공개 대학 자료를 외부 AI에 전달해 생성합니다. 학생부 원본과 상세 분석·교사 메모 원문은 PC에 남습니다.</p>
 <div class="actions"><a class="button" href="/counseling/">학종 전략실 열기</a><a class="button secondary" href="/counseling/teacher-guide.pdf" download>교사용 매뉴얼 PDF</a><a class="button secondary" href="/counseling/downloads/daeryun-counseling-local.zip" download>교사 PC용 실행기 내려받기</a><button class="button secondary" type="button" data-print-guide onclick="window.print()">인쇄 · PDF로 저장</button></div><p class="manual-note">화면의 안내를 직접 인쇄하려면 인쇄 버튼이나 브라우저의 인쇄 메뉴에서 ‘PDF로 저장’을 선택하세요.</p></div>
-<nav class="guide-toc" aria-label="이용안내 목차"><h2>필요한 내용 바로 찾기</h2><ol><li><a href="#online-strategy">1. 전략실 열기</a></li><li><a href="#access-registration">2. 학생과 작업 기록 선택하기</a></li><li><a href="#student-data">3. 학생 자료·로컬 분석: 현재 근거 확인하기</a></li><li><a href="#teacher-plan">4. 결과 대시보드: 대학·학과별 학종 준비</a></li><li><a href="#student-counseling">5. 질문 중심 학습과 선택 입력 반영하기</a></li><li><a href="#final-strategy">6. 결과 읽기와 PDF 저장하기</a></li><li><a href="#student-delivery">7. 학생에게 전달하기와 기존 기록 보존하기</a></li><li><a href="#continue-writing">8. 저장과 백업 이어 쓰기</a></li><li><a href="#troubleshooting">9. 자주 만나는 상황</a></li><li><a href="#local-analysis">부록. 학생부 PDF를 교사 PC에서 분석하기</a></li></ol></nav>
+<nav class="guide-toc" aria-label="이용안내 목차"><h2>필요한 내용 바로 찾기</h2><ol><li><a href="#online-strategy">1. 전략실 열기</a></li><li><a href="#access-registration">2. 학생과 작업 기록 선택하기</a></li><li><a href="#student-data">3. 학생 자료·로컬 분석: 현재 근거 확인하기</a></li><li><a href="#teacher-plan">4. 결과 대시보드: 대학·학과별 학종 준비</a></li><li><a href="#student-counseling">5. 질문 중심 학습과 선택 입력 반영하기</a></li><li><a href="#final-strategy">6. 결과 읽기와 PDF 저장하기</a></li><li><a href="#student-delivery">7. 학생에게 전달하기와 기존 기록 보존하기</a></li><li><a href="#continue-writing">8. 저장과 백업 이어 쓰기</a></li><li><a href="#troubleshooting">9. 자주 만나는 상황</a></li><li><a href="#online-analysis">부록. 학생부 PDF를 온라인에서 분석하기</a></li><li><a href="#local-analysis">부록. 학생부 PDF를 교사 PC에서 분석하기</a></li></ol></nav>
 <section id="online-strategy"><h2>1. 전략실 열기</h2>
 <p>학생부 분석과 새 3단계 흐름은 교사 PC용 실행기에서 사용합니다. 처음 설치하는 방법은 부록을 참고하세요.</p>
 <ol>
@@ -55,7 +55,7 @@ h3{font-size:1.05rem;line-height:1.55;margin:24px 0 12px;color:var(--text)}.guid
 <p>온라인에서 같은 학번이 이미 등록되어 있거나 담당 목록에 없는 학생이면 학년도·학번·담당 배정을 확인합니다. 학생 계정의 참여 승인과 담당 연결은 관리자에게 확인하세요.</p>
 </section>
 <section id="student-data"><h2>3. 학생 자료·로컬 분석: 현재 근거 확인하기</h2>
-<p><strong>학생 기본자료</strong>에는 아는 내용을 입력합니다. <strong>학생부 PDF 근거</strong>에서 원문과 추출 항목을 대조하고, <strong>학생부 상세 분석</strong>에서 로컬 모델로 분석합니다. 성적·관찰·상담을 모두 채울 필요는 없습니다.</p>
+<p><strong>학생 기본자료</strong>에는 아는 내용을 입력합니다. 온라인 전략실에서는 <strong>학생부 PDF 분석</strong>으로 서버 AI 분석을 바로 받습니다(<a href="#online-analysis">온라인 분석 안내</a>). 로컬 전략실에서는 <strong>학생부 PDF 근거</strong>에서 원문과 추출 항목을 대조하고, <strong>학생부 상세 분석</strong>에서 로컬 모델로 분석합니다. 성적·관찰·상담을 모두 채울 필요는 없습니다.</p>
 <h3>기본자료 입력 예시</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -265,6 +265,23 @@ h3{font-size:1.05rem;line-height:1.55;margin:24px 0 12px;color:var(--text)}.guid
 </tr>
 </tbody>
 </table></div>
+</section>
+<section id="online-analysis"><h2>부록. 학생부 PDF를 온라인에서 분석하기</h2>
+<p>승인된 교사 계정이면 설치 없이 전략실에서 바로 분석합니다. 문서작성 AI·특기사항 AI와 같은 서버 AI(Claude)를 씁니다.</p>
+<ol>
+<li>전략실에서 학생을 고르고 <strong>자료·분석 → 학생부 PDF 분석</strong>을 누릅니다.</li>
+<li>나이스에서 내려받은 학생부 PDF(20MB, 80쪽 이하)를 끌어 놓거나 선택합니다. 글자는 이 브라우저에서만 읽습니다.</li>
+<li><strong>보낼 내용 확인</strong>에서 지운 정보와 보낼 글 미리보기를 확인하고, 전송 확인에 체크한 뒤 <strong>분석 시작</strong>을 누릅니다. 보통 1~2분 걸립니다.</li>
+<li>강점·보완점은 <strong>강점·보완점을 전략에 넣기</strong>로 상담·전략 수립 칸에 옮기고, 다듬은 뒤 저장합니다. 결과 전체는 <strong>인쇄·PDF 저장</strong>으로 보관합니다.</li>
+</ol>
+<h3>보내는 내용과 보관</h3>
+<ul>
+<li>PDF 파일은 올리지 않습니다. 인적·학적사항 항목 전체와 학생 이름·학번·반·번호·주민등록번호·주소·전화번호·전자우편·보호자 이름을 지운 글만 보냅니다.</li>
+<li>자동으로 지우지 못한 개인정보가 있을 수 있으므로 미리보기를 확인합니다. 학생 이름은 전략실에 입력된 이름을 기준으로 지웁니다.</li>
+<li>분석 결과는 화면에만 있고 온라인 기록에 저장되지 않습니다. 화면을 닫으면 사라집니다.</li>
+<li>인용문 옆의 <strong>원문 대조 필요</strong>는 그 문장을 학생부 원문에서 그대로 찾지 못했다는 뜻입니다. 결과는 교사의 판단을 돕는 자료이므로 원문과 대조해 사용합니다.</li>
+<li>스캔 이미지 PDF는 글자를 읽을 수 없습니다. 이때나 학생부를 외부로 보내지 않아야 할 때는 아래 로컬 분석을 씁니다.</li>
+</ul>
 </section>
 <section id="local-analysis"><h2>부록. 학생부 PDF를 교사 PC에서 분석하기</h2>
 <h3>처음 한 번 준비하기</h3>
