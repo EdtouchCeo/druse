@@ -12482,6 +12482,7 @@ function switchSpTab(id,btn){
   <button class="sp-tab-btn" data-sp="sp-ai" onclick="switchSpTab('sp-ai',this)">🧬 AI기반 생명공학</button>
   <button class="sp-tab-btn" data-sp="sp-startup" onclick="switchSpTab('sp-startup',this)">💡 공학 창업</button>
   <button class="sp-tab-btn" data-sp="sp-eng" onclick="switchSpTab('sp-eng',this)">⚙️ 공학 R&amp;E 발표회</button>
+  <button class="sp-tab-btn" data-sp="sp-judo" onclick="switchSpTab('sp-judo',this)">🎤 주도성 탐구 발표회</button>
   <button class="sp-tab-btn" data-sp="sp-steam" onclick="switchSpTab('sp-steam',this)">🚀 융합 프러너</button>
   <button class="sp-tab-btn" data-sp="sp-festival" onclick="switchSpTab('sp-festival',this)">🎉 대륜제</button>
   <button class="sp-tab-btn" data-sp="sp-respect" onclick="switchSpTab('sp-respect',this)">🤝 사제 존중</button>
@@ -12526,6 +12527,7 @@ function spJump(id){
         <button type="button" class="sp-jump" onclick="spJump('sp-ai')">🧬 AI기반 생명공학</button>
         <button type="button" class="sp-jump" onclick="spJump('sp-startup')">💡 공학 창업</button>
         <button type="button" class="sp-jump" onclick="spJump('sp-eng')">⚙️ 공학 R&amp;E</button>
+        <button type="button" class="sp-jump" onclick="spJump('sp-judo')">🎤 주도성 탐구 발표회</button>
         <button type="button" class="sp-jump" onclick="spJump('sp-steam')">🚀 융합 프러너 캠프</button>
         <button type="button" class="sp-jump" onclick="spJump('sp-festival')">🎉 대륜제</button>
         <button type="button" class="sp-jump" onclick="spJump('sp-respect')">🤝 사제 존중</button>
@@ -13497,6 +13499,174 @@ function spJump(id){
 
 </div><!-- /sp-leesh -->
 
+<!-- 주도성 탐구 발표회 -->
+<div class="sp-tab-panel" id="sp-judo">
+<style>
+#sp-judo{word-break:keep-all;}
+#sp-judo .jd-hero{display:flex;gap:20px;align-items:flex-end;background:linear-gradient(120deg,#16215c,#26408e 60%,#1d7cc3);border-radius:16px;padding:26px 28px 0;color:#fff;overflow:hidden;}
+#sp-judo .jd-hero > div{flex:1;min-width:0;padding-bottom:26px;}
+#sp-judo .jd-hero .kick{display:inline-block;background:#ffc93c;color:#16215c;border-radius:999px;padding:4px 12px;font-size:0.8rem;font-weight:800;}
+#sp-judo .jd-hero h2{margin:12px 0 8px;font-size:1.7rem;line-height:1.35;color:#fff;}
+#sp-judo .jd-hero p{margin:0;font-size:1.02rem;line-height:1.7;color:#dbe6ff;}
+#sp-judo .jd-hero img{height:170px;width:auto;flex-shrink:0;}
+#sp-judo .jd-btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:999px;padding:12px 22px;font-size:1rem;font-weight:800;font-family:inherit;cursor:pointer;text-decoration:none;}
+#sp-judo .jd-btn.gold{background:#ffc93c;color:#16215c;}
+#sp-judo .jd-btn.line{background:#fff;color:#26408e;border:2px solid #26408e;}
+#sp-judo .jd-btn:hover{filter:brightness(0.96);}
+#sp-judo .jd-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
+#sp-judo .jd-media{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:14px;align-items:start;}
+#sp-judo .jd-box{background:#fff;border:1px solid #c9d6e3;border-radius:14px;padding:16px;}
+#sp-judo .jd-box h3{margin:0 0 12px;font-size:1.05rem;color:#16215c;}
+#sp-judo .jd-poster{display:block;width:100%;height:auto;border-radius:10px;border:1px solid #e2e8f0;cursor:zoom-in;}
+#sp-judo .jd-play{position:relative;display:block;width:100%;max-width:300px;margin:0 auto;padding:0;border:none;border-radius:14px;overflow:hidden;cursor:pointer;background:#16215c;}
+#sp-judo .jd-play img{display:block;width:100%;height:auto;}
+#sp-judo .jd-play span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;background:rgba(255,201,60,0.96);box-shadow:0 6px 20px rgba(0,0,0,0.3);}
+#sp-judo .jd-play span::after{content:"";position:absolute;left:30px;top:22px;border-style:solid;border-width:16px 0 16px 26px;border-color:transparent transparent transparent #16215c;}
+#sp-judo .jd-play:hover span{background:#fff;}
+#sp-judo .jd-note{margin:10px 0 0;font-size:0.88rem;color:#64748b;line-height:1.6;text-align:center;}
+#sp-judo .jd-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px;}
+#sp-judo .jd-step{background:#fff;border:1px solid #c9d6e3;border-radius:12px;padding:14px 12px;text-align:center;}
+#sp-judo .jd-step b.n{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#16215c;color:#fff;font-size:0.95rem;}
+#sp-judo .jd-step.last{background:#16215c;border-color:#16215c;}
+#sp-judo .jd-step.last b.n{background:#ffc93c;color:#16215c;}
+#sp-judo .jd-step .d{margin-top:8px;font-size:0.9rem;font-weight:700;color:#1d6fc9;}
+#sp-judo .jd-step .t{margin-top:4px;font-size:1.02rem;font-weight:800;color:#16215c;}
+#sp-judo .jd-step .s{margin-top:4px;font-size:0.86rem;color:#64748b;line-height:1.5;}
+#sp-judo .jd-step.last .d{color:#ffc93c;}#sp-judo .jd-step.last .t{color:#fff;}#sp-judo .jd-step.last .s{color:#dbe6ff;}
+#sp-judo .jd-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#eef3fc;border-radius:12px;padding:12px 16px;margin-top:10px;font-size:0.98rem;color:#16215c;}
+#sp-judo .jd-bar b.tag{background:#16215c;color:#fff;border-radius:999px;padding:4px 14px;font-size:0.86rem;}
+#sp-judo .jd-chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px;}
+#sp-judo .jd-chart span{background:#eef3fc;color:#16215c;border-radius:8px;padding:10px 8px;text-align:center;font-weight:700;font-size:0.92rem;}
+#sp-judo .jd-pop{display:none;position:fixed;inset:0;z-index:4000;background:rgba(10,16,48,0.82);align-items:center;justify-content:center;padding:16px;}
+#sp-judo .jd-pop.on{display:flex;}
+#sp-judo .jd-pop .in{position:relative;max-height:100%;display:flex;flex-direction:column;align-items:center;}
+#sp-judo .jd-pop video{display:block;height:min(86vh,860px);max-width:92vw;aspect-ratio:9/16;border-radius:14px;background:#000;}
+#sp-judo .jd-pop img{display:block;max-height:90vh;max-width:94vw;border-radius:10px;background:#fff;}
+#sp-judo .jd-pop .x{position:absolute;right:-6px;top:-6px;width:44px;height:44px;border:none;border-radius:50%;background:#fff;color:#16215c;font-size:1.4rem;font-weight:800;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);z-index:2;}
+@media (max-width:760px){
+  #sp-judo .jd-hero{padding:20px 18px 0;}#sp-judo .jd-hero img{display:none;}#sp-judo .jd-hero h2{font-size:1.4rem;}
+  #sp-judo .jd-media{grid-template-columns:1fr;}
+  #sp-judo .jd-steps{grid-template-columns:1fr;}
+  #sp-judo .jd-step{display:grid;grid-template-columns:40px 1fr;column-gap:12px;text-align:left;align-items:center;}
+  #sp-judo .jd-step b.n{grid-row:1 / span 3;}
+  #sp-judo .jd-step .d,#sp-judo .jd-step .t,#sp-judo .jd-step .s{margin-top:2px;}
+  #sp-judo .jd-chart{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+</style>
+
+  <div class="jd-hero">
+    <div>
+      <span class="kick">2026 창의인성 프로그램 탐구 성과 발표</span>
+      <h2>🎤 주도성 탐구 발표회</h2>
+      <p>주도하고, 도전하고, 성장하는 대륜인. 올해 내가 한 탐구를 강당 무대에서 발표하고, 선생님과 전문가의 질문과 피드백을 받습니다.</p>
+      <div class="jd-acts">
+        <button type="button" class="jd-btn gold" onclick="jdOpen('video')">▶ 홍보 영상 보기</button>
+        <a class="jd-btn line" href="https://trpd.me/주도성탐구신청" target="_blank" rel="noopener">온라인 참가 신청</a>
+      </div>
+    </div>
+    <img src="img/daeryuni/pose_raise.webp" alt="" loading="lazy">
+  </div>
+
+  <div class="card-grid" style="margin-top:22px;">
+    <div class="grid-card"><div class="value" style="font-size:1.25rem;">12. 18.(금)</div><div class="label">3~4교시 발표</div></div>
+    <div class="grid-card"><div class="value">강당</div><div class="label">1, 2학년 전교생 참관</div></div>
+    <div class="grid-card"><div class="value">5분 + 5분</div><div class="label">팀별 발표와 질의응답</div></div>
+    <div class="grid-card"><div class="value" style="font-size:1.25rem;">10팀 내외</div><div class="label">개인 또는 2인 팀</div></div>
+  </div>
+
+  <h2 class="section-title" style="margin-top:36px;">📌 포스터와 홍보 영상</h2>
+  <div class="jd-media">
+    <div class="jd-box">
+      <h3>포스터</h3>
+      <img class="jd-poster" src="img/judoseong/poster.webp" alt="2026 주도성 탐구 발표회 포스터. 12월 18일 금요일 3~4교시 강당, 신청 11월 30일부터 12월 4일까지" loading="lazy" onclick="jdOpen('poster')">
+      <div class="jd-acts" style="justify-content:center;">
+        <button type="button" class="jd-btn line" onclick="jdOpen('poster')">크게 보기</button>
+        <a class="jd-btn line" href="img/judoseong/poster.pdf" target="_blank" rel="noopener">PDF 열기</a>
+      </div>
+    </div>
+    <div class="jd-box">
+      <h3>홍보 영상 (47초)</h3>
+      <button type="button" class="jd-play" onclick="jdOpen('video')" aria-label="주도성 탐구 발표회 홍보 영상 재생">
+        <img src="img/judoseong/promo_cover.webp" alt="" loading="lazy"><span></span>
+      </button>
+      <p class="jd-note">누르면 영상이 팝업으로 열립니다. 소리가 함께 나옵니다.</p>
+    </div>
+  </div>
+
+  <h2 class="section-title" style="margin-top:36px;">🗓️ 어떻게 진행되나요?</h2>
+  <div class="jd-steps">
+    <div class="jd-step"><b class="n">1</b><div class="d">11. 30.(월) ~ 12. 4.(금)</div><div class="t">온라인 신청</div><div class="s">올해 작성한 탐구 보고서 제출</div></div>
+    <div class="jd-step"><b class="n">2</b><div class="d">12. 7.(월)</div><div class="t">선정 결과 발표</div><div class="s">탐구 보고서 평가로 10팀 내외 선정</div></div>
+    <div class="jd-step"><b class="n">3</b><div class="d">12. 14.(월)</div><div class="t">초안 제출</div><div class="s">12. 15.(화) 16:30~18:20 챠트 제작과 발표 지도</div></div>
+    <div class="jd-step"><b class="n">4</b><div class="d">12. 16.(수)</div><div class="t">최종 자료 제출</div><div class="s">발표 PPT와 발표 챠트</div></div>
+    <div class="jd-step last"><b class="n">5</b><div class="d">12. 18.(금)</div><div class="t">발표회</div><div class="s">3~4교시, 강당</div></div>
+  </div>
+  <div class="jd-bar"><b class="tag">챠트 전시</b><strong>12. 18.(금) ~ 12. 24.(목)</strong><span>강당 앞 로비. 쉬는 시간과 점심시간에 자유롭게 관람합니다.</span></div>
+  <div class="jd-bar"><b class="tag">발표 후</b><strong>12. 21.(월)</strong><span>탐구 보고서 수정과 신학년도 탐구 계획 수립</span></div>
+  <p class="sp-src" style="margin-top:8px;">세부 일정은 학사 일정에 따라 바뀔 수 있습니다.</p>
+
+  <h2 class="section-title" style="margin-top:36px;">🙋 누가 참가하나요?</h2>
+  <p style="color:#334155;line-height:1.8;">아래 프로그램에 참가한 학생이 신청합니다. 프로그램에 참가하지 않았더라도 올해 직접 작성한 탐구 보고서가 있으면 신청할 수 있습니다. 개인 또는 2인 팀으로 참가하며, 팀은 대표 학생 1명이 신청합니다.</p>
+  <div class="install-grid">
+    <div class="install-item"><strong>교과 연계 심화탐구 캠프</strong><p>교과 개념에서 출발한 심화 탐구</p></div>
+    <div class="install-item"><strong>공학 산출물 연구개발(R&amp;E)</strong><p>문제 정의부터 산출물 제작까지</p></div>
+    <div class="install-item"><strong>공학기반 창업 프로그램</strong><p>공학 아이디어를 창업 모델로</p></div>
+    <div class="install-item"><strong>AI 기반 생명공학 문제해결 활동</strong><p>AI로 푸는 생명공학 문제</p></div>
+  </div>
+
+  <h2 class="section-title" style="margin-top:36px;">📝 어떻게 선정하고 발표하나요?</h2>
+  <div class="install-grid">
+    <div class="install-item"><strong>선정</strong><p>신청할 때 낸 탐구 보고서를 평가해 점수가 높은 순으로 10팀 내외를 뽑습니다.</p></div>
+    <div class="install-item"><strong>발표</strong><p>팀마다 탐구 내용을 5분 발표하고, 위원의 질문과 피드백을 5분 받습니다.</p></div>
+    <div class="install-item"><strong>질문과 피드백</strong><p>교내 교사와 외부 전문가 3명 내외가 맡습니다.</p></div>
+    <div class="install-item"><strong>발표 자료</strong><p>발표 PPT와 발표 챠트를 학교 공통 양식으로 만듭니다.</p></div>
+  </div>
+  <div class="card" style="margin-top:18px;">
+    <strong>📋 발표 챠트에 담는 여덟 가지</strong>
+    <div class="jd-chart">
+      <span>핵심 개념</span><span>관련 교과 개념</span><span>탐구 질문</span><span>탐구 동기 및 목적</span>
+      <span>이론적 배경</span><span>탐구 방법 및 결과</span><span>결론</span><span>고찰 및 발전 방향</span>
+    </div>
+  </div>
+
+  <div class="dryn-point">
+    <b class="tag">참가하면</b>
+    <span>발표에서 확인한 탐구 활동은 학교생활기록부 자율·자치 활동 또는 진로활동에 반영합니다. 전문가의 질문과 피드백으로 탐구를 한 번 더 다듬을 수 있습니다.</span>
+  </div>
+
+  <div class="jd-acts" style="justify-content:center;margin-top:24px;">
+    <a class="jd-btn gold" href="https://trpd.me/주도성탐구신청" target="_blank" rel="noopener">온라인 참가 신청 (12. 4. 금요일까지)</a>
+  </div>
+  <p class="sp-src">문의: 창의인성부. 출처: 2026. 주도성 탐구 발표회 운영 계획(2026. 11. 30. 기준).</p>
+
+  <div class="jd-pop" id="jd-pop-video" role="dialog" aria-modal="true" aria-label="주도성 탐구 발표회 홍보 영상" onclick="if(event.target===this)jdClose()">
+    <div class="in">
+      <button type="button" class="x" onclick="jdClose()" aria-label="닫기">×</button>
+      <video id="jd-video" controls playsinline preload="none" poster="img/judoseong/promo_cover.webp">
+        <source src="img/judoseong/promo.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+  <div class="jd-pop" id="jd-pop-poster" role="dialog" aria-modal="true" aria-label="주도성 탐구 발표회 포스터" onclick="jdClose()">
+    <div class="in">
+      <button type="button" class="x" onclick="jdClose()" aria-label="닫기">×</button>
+      <img src="img/judoseong/poster.webp" alt="2026 주도성 탐구 발표회 포스터" loading="lazy">
+    </div>
+  </div>
+<script>
+function jdOpen(kind){
+  var p=document.getElementById('jd-pop-'+kind); if(!p) return;
+  p.classList.add('on');
+  if(kind==='video'){ var v=document.getElementById('jd-video'); try{ v.currentTime=0; var r=v.play(); if(r&&r.catch) r.catch(function(){}); }catch(e){} }
+  var x=p.querySelector('.x'); if(x) x.focus();
+}
+function jdClose(){
+  var v=document.getElementById('jd-video'); if(v){ try{ v.pause(); }catch(e){} }
+  document.querySelectorAll('#sp-judo .jd-pop.on').forEach(function(p){ p.classList.remove('on'); });
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose(); });
+</script>
+</div>
 </div><!-- /sub-special -->
 
 <!-- 6. 상담 방법 -->
@@ -16213,6 +16383,7 @@ function spJump(id){
       ai:     {id:'sp-ai',     fn:'switchSpTab'},
       steam:  {id:'sp-steam',  fn:'switchSpTab'},
       eng:    {id:'sp-eng',    fn:'switchSpTab'},
+      judo:   {id:'sp-judo',   fn:'switchSpTab'},
       nado:   {id:'sp-nado',   fn:'switchSpTab'},
       leesh:  {id:'sp-leesh',  fn:'switchSpTab'},
       overview:{id:'sp-overview',fn:'switchSpTab'},
