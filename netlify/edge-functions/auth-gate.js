@@ -54,6 +54,8 @@ const under = (p, dir) => p === dir || p.startsWith(`${dir}/`);
 export function requiredTier(p) {
   if (/^\/_timetable_[^/]*$/.test(p) || under(p, '/_gated/member')) return 'member';
   if (p === '/_school_content.html') return null;
+  // 2028 대입 전형 검색(화면과 자료 파일)은 로그인한 회원에게만 준다.
+  if (under(p, '/adm2028')) return 'member';
   if (p.startsWith('/_')) return 'teacher';
   // 문서작성 AI(/forms/)는 화면을 누구에게나 보이고 화면 안에서 로그인 상태를 알린다. 쓰기는 교사 로그인 뒤에만 되고,
   // 학교 양식 틀과 서버 기능(양식 목록, 서버 AI)은 교사 확인을 따로 거친다.

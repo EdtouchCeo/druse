@@ -101,6 +101,11 @@ test('회원은 교사 경로에서 403, 시간표는 통과', async () => {
   }
   assert.equal((await run('/_gated/teacher/index.html', { value: member })).res.status, 403);
   assert.equal((await run('/_gated/member/index.html', { value: member })).ctx.nextCalls, 1);
+  // 2028 대입 전형 검색: 화면과 자료 파일 모두 로그인한 회원에게만 나간다.
+  for (const adm of ['/adm2028/', '/adm2028/data/susi.json', '/ADM2028/data/meta.json']) {
+    assert.equal((await run(adm, { value: member })).ctx.nextCalls, 1, adm);
+    assert.equal((await run(adm)).res.status, 401, adm);
+  }
   const tt = await run('/_timetable_data.json', { value: member });
   assert.equal(tt.ctx.nextCalls, 1);
   assert.equal((await run('/_timetable_data.json')).res.status, 401);
