@@ -4,6 +4,6 @@ window.ADM2028_CONFIG = {
   theme: 'daeryun',
   gate: 'none',
   favicon: '/favicon.ico',
-  dataVersion: '20261201',
+  dataVersion: '20261201b',
   home: { url: '/#student/univ/2028', label: '대륜고 사용 설명서로 돌아가기' },
 }
