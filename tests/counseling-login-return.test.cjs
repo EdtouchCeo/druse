@@ -114,7 +114,7 @@ test('a valid school login with denied strategy participation stays signed in wi
  const b=browser({url:'https://daeryun.life/?login_return=%2Fcounseling%2F#login',local:{[SESSION]:stored()},
   reply:async request=>{assert.ok(getUser(request));return Response.json([student]);},
   returnReply:async request=>{assert.equal(request.method,'GET');assert.equal(request.authorization,'Bearer '+access);return Response.json({error:{code:'COUNSELING_NOT_APPROVED',message:'상담 참여 승인이 필요합니다.'}},{status:403});}});
- await b.settle();assert.deepEqual(b.navigation,[]);assert.deepEqual(b.tabs,['strategy']);
+ await b.settle();assert.deepEqual(b.navigation,[]);assert.deepEqual(b.tabs,['student']);
  assert.equal(b.sessionStorage.getItem(RETURN),null);assert.equal(JSON.parse(b.localStorage.getItem(SESSION)).token,access);
  assert.match(b.alerts[0],/학교 로그인은 확인/);assert.match(b.alerts[0],/참여 승인/);
  assert.match(b.alerts[0],/담당 선생님에게 학생 참여 승인 여부/);
@@ -126,7 +126,7 @@ test('a valid school login with denied strategy participation stays signed in wi
 test('OAuth success also checks strategy participation before consuming the return destination',async()=>{
  const b=browser({url:'https://daeryun.life/#access_token='+access,session:{[RETURN]:pending()},reply:successfulProfile,
   returnReply:async()=>Response.json({error:{code:'PARTICIPATION_REQUIRED',message:'담당 교사의 참여 승인이 필요합니다.'}},{status:403})});
- await b.settle();assert.deepEqual(b.navigation,[]);assert.deepEqual(b.tabs,['strategy']);
+ await b.settle();assert.deepEqual(b.navigation,[]);assert.deepEqual(b.tabs,['student']);
  assert.equal(b.sessionStorage.getItem(RETURN),null);assert.equal(JSON.parse(b.localStorage.getItem(SESSION)).token,access);
 });
 

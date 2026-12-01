@@ -786,7 +786,7 @@
   <div class="tab-nav-inner">
     <button class="tab-btn active" onclick="switchTab('school', this)">🏫 학교 소개</button>
     <button class="tab-btn" onclick="switchTab('teacher', this)">📋 업무 매뉴얼</button>
-    <button class="tab-btn" onclick="switchTab('student', this)">🎒 학생·학부모 안내</button>
+    <button class="tab-btn" id="tab-btn-student" onclick="switchTab('student', this)">🎒 학생·학부모 안내</button>
     <button class="tab-btn" onclick="switchTab('calendar', this)">📅 학사일정</button>
     <button class="tab-btn" id="tab-btn-photos" onclick="switchTab('photos', this); if (window.drPhotosInit) drPhotosInit();">📸 교육활동 사진</button>
     <button class="tab-btn" id="tab-btn-ai" onclick="switchTab('ai', this)">⭐ 샛별AI</button>
@@ -17655,9 +17655,10 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
   }
 
   function gotoStrategyTab() {
-    var tabBtn = document.querySelector('.tab-btn[onclick*="switchTab(\'student\'"]');
-    if (tabBtn) tabBtn.click();
-    var subBtn = document.querySelector('#tab-student .sub-nav-btn[onclick*="\'sub-strategy\'"]');
+    // 학종 전략은 학생·학부모 안내의 하위 메뉴다.
+    var btn = document.getElementById('tab-btn-student');
+    if (btn && typeof switchTab === 'function') switchTab('student', btn);
+    var subBtn = document.querySelector('#tab-student .sub-nav-btn[onclick*="sub-strategy"]');
     if (subBtn) subBtn.click();
   }
 
