@@ -803,7 +803,7 @@
 <nav class="tab-nav">
   <div class="tab-nav-inner">
     <button class="tab-btn active" onclick="switchTab('school', this)">🏫 학교 소개</button>
-    <button class="tab-btn" onclick="switchTab('teacher', this)">📋 업무 매뉴얼</button>
+    <button class="tab-btn" id="tab-btn-teacher" onclick="switchTab('teacher', this)">📋 업무 매뉴얼</button>
     <button class="tab-btn" id="tab-btn-student" onclick="switchTab('student', this)">🎒 학생·학부모 안내</button>
     <button class="tab-btn" onclick="switchTab('calendar', this)">📅 학사일정</button>
     <button class="tab-btn" id="tab-btn-photos" onclick="switchTab('photos', this); if (window.drPhotosInit) drPhotosInit();">📸 교육활동 사진</button>
@@ -1042,6 +1042,7 @@
     <button class="sub-nav-btn" onclick="switchSub('sub-check', this)">🔍 학생부 교차점검</button>
     <button class="sub-nav-btn" onclick="switchSub('sub-univ-data', this)">🎓 대입전형자료 온라인 제공</button>
     <button class="sub-nav-btn" onclick="switchSub('sub-hakjeok', this)">🚪 학적 변동(전출) 처리</button>
+    <button class="sub-nav-btn" onclick="switchSub('sub-strategy', this)">🧭 학종 전략</button>
   </div>
 </div>
 
@@ -1749,6 +1750,55 @@
 </div>
 
 <!-- ===== 성장이 드러나는 기록 ===== -->
+<!-- ===== 학종 전략 (교사 전용, 학생·학부모 안내에서 이동) ===== -->
+<div class="sub-panel" id="sub-strategy">
+    <header class="hj-hero">
+      <img src="img/daeryuni/face_sparkle.webp" alt="" width="92" height="92">
+      <div class="hj-hero-copy">
+        <span class="hj-eyebrow">학생부종합전형 준비</span>
+        <h2 class="strategy-page-title">학종 전략</h2>
+        <p>학생부를 읽고, 상담을 거쳐, 남은 학년의 학습·진로 전략을 세웁니다.</p>
+      </div>
+    </header>
+    <div class="hj-cards">
+      <section class="hj-card" aria-labelledby="strategy-online-title">
+        <div class="hj-card-top"><span class="hj-tag">교사 전용</span><img src="img/daeryuni/pose_consult.webp" alt="" width="161" height="128" loading="lazy"></div>
+        <h3 id="strategy-online-title">학종 전략실</h3>
+        <p>학생별 전략을 기록하고 상담 내용을 반영해 교과·탐구·활동 계획을 세웁니다.</p>
+        <ul class="hj-points">
+          <li>교사가 확정해 안내한 전략만 학생 안내 PDF로 전달합니다.</li>
+          <li>회차별 기록과 학생 안내 PDF를 저장할 수 있습니다.</li>
+        </ul>
+        <div class="hj-actions">
+          <a class="hj-primary" id="strategy-open-counseling" href="/counseling/">전략실 열기</a>
+          <a class="hj-link" href="/counseling/guide.html">사용 안내</a>
+        </div>
+      </section>
+      <section class="hj-card analysis" aria-labelledby="strategy-local-title">
+        <div class="hj-card-top"><span class="hj-tag">교사 전용 · 서버 AI</span><img src="img/daeryuni/pose_explore.webp" alt="" width="85" height="128" loading="lazy"></div>
+        <h3 id="strategy-local-title">학생부 PDF 분석</h3>
+        <p>학생부 PDF를 올리면 학업·진로·공동체 역량을 원문 근거와 함께 정리합니다.</p>
+        <ul class="hj-points">
+          <li>전략실에서 학생 선택 → 자료·분석 → <strong>학생부 PDF 분석</strong></li>
+          <li>강점·보완점을 바로 전략에 옮기고 PDF로 저장합니다.</li>
+        </ul>
+        <p class="hj-note">PDF 파일은 올리지 않습니다. 이름·학번·주민등록번호 등을 지운 글만 승인 교사 계정의 서버 AI로 보냅니다. 외부로 보내지 않으려면 로컬 앱(Ollama)을 씁니다.</p>
+        <div class="hj-actions">
+          <a class="hj-primary" href="/counseling/?open=record">전략실에서 분석하기</a>
+          <a class="hj-secondary" href="/counseling/downloads/daeryun-counseling-local.zip" download>로컬 앱 내려받기</a>
+        </div>
+      </section>
+    </div>
+    <ol class="hj-flow" aria-label="학종 전략 진행 순서">
+      <li><span><strong>학생부 분석</strong>강점과 보완점 확인</span></li>
+      <li><span><strong>상담·전략 수립</strong>학생과 방향 합의</span></li>
+      <li><span><strong>교사 확정·안내</strong>학생에게 전략 공개</span></li>
+    </ol>
+    <div class="hj-access">
+      <a class="hj-link" href="/counseling/guide.html#access-registration">이용 권한과 학생 등록 안내</a>
+    </div>
+</div>
+
 <div class="sub-panel" id="sub-growth">
 
   <h2 class="section-title">학생 성장이 드러나는 기록</h2>
@@ -6577,7 +6627,6 @@
   <button class="sub-nav-btn" onclick="switchSub('sub-life', this)">🏫 학교생활</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-assessment-help', this)">📝 평가과제 도움 자료</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-univ', this)">🎓 진학 정보</button>
-  <button class="sub-nav-btn" onclick="switchSub('sub-strategy', this)">🧭 학종 전략</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-special', this)">✨ 특색활동</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-showcase', this)">🖼️ 결과물 전시</button>
   <button class="sub-nav-btn" onclick="switchSub('sub-counsel', this)">💬 상담 방법</button>
@@ -6730,54 +6779,6 @@
 
 <!-- ===== 2026학년도 대륜고등학교 동아리 현황 ===== -->
 <!-- ===== 학종 전략 (학생·학부모 안내 하위) ===== -->
-<div class="sub-panel" id="sub-strategy">
-    <header class="hj-hero">
-      <img src="img/daeryuni/face_sparkle.webp" alt="" width="92" height="92">
-      <div class="hj-hero-copy">
-        <span class="hj-eyebrow">학생부종합전형 준비</span>
-        <h2 class="strategy-page-title">학종 전략</h2>
-        <p>학생부를 읽고, 상담을 거쳐, 남은 학년의 학습·진로 전략을 세웁니다.</p>
-      </div>
-    </header>
-    <div class="hj-cards">
-      <section class="hj-card" aria-labelledby="strategy-online-title">
-        <div class="hj-card-top"><span class="hj-tag">교사 · 학생</span><img src="img/daeryuni/pose_consult.webp" alt="" width="161" height="128" loading="lazy"></div>
-        <h3 id="strategy-online-title">학종 전략실</h3>
-        <p>학생별 전략을 기록하고 상담 내용을 반영해 교과·탐구·활동 계획을 세웁니다.</p>
-        <ul class="hj-points">
-          <li>교사가 확정해 안내한 전략만 학생에게 보입니다.</li>
-          <li>회차별 기록과 학생 안내 PDF를 저장할 수 있습니다.</li>
-        </ul>
-        <div class="hj-actions">
-          <a class="hj-primary" id="strategy-open-counseling" href="/counseling/">전략실 열기</a>
-          <a class="hj-link" href="/counseling/guide.html">사용 안내</a>
-        </div>
-      </section>
-      <section class="hj-card analysis" aria-labelledby="strategy-local-title">
-        <div class="hj-card-top"><span class="hj-tag">교사용 · 서버 AI</span><img src="img/daeryuni/pose_explore.webp" alt="" width="85" height="128" loading="lazy"></div>
-        <h3 id="strategy-local-title">학생부 PDF 분석</h3>
-        <p>학생부 PDF를 올리면 학업·진로·공동체 역량을 원문 근거와 함께 정리합니다.</p>
-        <ul class="hj-points">
-          <li>전략실에서 학생 선택 → 자료·분석 → <strong>학생부 PDF 분석</strong></li>
-          <li>강점·보완점을 바로 전략에 옮기고 PDF로 저장합니다.</li>
-        </ul>
-        <p class="hj-note">PDF 파일은 올리지 않습니다. 이름·학번·주민등록번호 등을 지운 글만 승인 교사 계정의 서버 AI로 보냅니다. 외부로 보내지 않으려면 로컬 앱(Ollama)을 씁니다.</p>
-        <div class="hj-actions">
-          <a class="hj-primary" href="/counseling/?open=record">전략실에서 분석하기</a>
-          <a class="hj-secondary" href="/counseling/downloads/daeryun-counseling-local.zip" download>로컬 앱 내려받기</a>
-        </div>
-      </section>
-    </div>
-    <ol class="hj-flow" aria-label="학종 전략 진행 순서">
-      <li><span><strong>학생부 분석</strong>강점과 보완점 확인</span></li>
-      <li><span><strong>상담·전략 수립</strong>학생과 방향 합의</span></li>
-      <li><span><strong>교사 확정·안내</strong>학생에게 전략 공개</span></li>
-    </ol>
-    <div class="hj-access">
-      <a class="hj-link" href="/counseling/guide.html#access-registration">이용 권한과 학생 등록 안내</a>
-    </div>
-</div>
-
 <div class="sub-panel" id="sub-club-stats">
   <style>
     #sub-club-stats [hidden] { display:none !important; }
@@ -17120,11 +17121,11 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
       transfer:'sub-transfer', culture:'sub-culture', leesh:'sub-leesh',
       grade:'sub-grade', exam:'sub-exam', suneung:'sub-suneung',
       grading:'sub-grading', required:'sub-required', vac41:'sub-vac41', leave:'sub-leave', aside:'sub-aside',
-      weekly:'sub-weekly', cce:'sub-cce'
+      weekly:'sub-weekly', cce:'sub-cce', strategy:'sub-strategy'
     },
     student: {
       rules:'sub-rules', curriculum:'sub-subject', life:'sub-life', 'assessment-help':'sub-assessment-help',
-      univ:'sub-univ', strategy:'sub-strategy', special:'sub-special', showcase:'sub-showcase', counsel:'sub-counsel', 'club-stats':'sub-club-stats'
+      univ:'sub-univ', special:'sub-special', showcase:'sub-showcase', counsel:'sub-counsel', 'club-stats':'sub-club-stats'
     }
   };
 
@@ -17214,8 +17215,8 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
 
     var parts = raw.split('/');
     var tab = parts[0], sub = parts[1], sub2 = parts[2];
-    // 학종 전략은 학생·학부모 안내 하위로 옮겼다. 전략실 앱 등의 예전 주소(#strategy)를 새 위치로 보낸다.
-    if (tab === 'strategy') { tab = 'student'; sub = 'strategy'; sub2 = null; history.replaceState(null, '', '#student/strategy'); }
+    // 학종 전략은 교사 전용으로 업무 매뉴얼(학생부&나이스) 하위에 둔다. 전략실 앱의 #strategy와 예전 #student/strategy 주소를 새 위치로 보낸다.
+    if (tab === 'strategy' || (tab === 'student' && sub === 'strategy')) { tab = 'teacher'; sub = 'strategy'; sub2 = null; history.replaceState(null, '', '#teacher/strategy'); }
     if (TOP_TABS.indexOf(tab) === -1) return;
 
     _suppress = true;
@@ -17692,10 +17693,12 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
   }
 
   function gotoStrategyTab() {
-    // 학종 전략은 학생·학부모 안내의 하위 메뉴다.
-    var btn = document.getElementById('tab-btn-student');
-    if (btn && typeof switchTab === 'function') switchTab('student', btn);
-    var subBtn = document.querySelector('#tab-student .sub-nav-btn[onclick*="sub-strategy"]');
+    // 학종 전략은 업무 매뉴얼(교사 전용)의 하위 메뉴다.
+    var btn = document.getElementById('tab-btn-teacher');
+    if (btn && typeof switchTab === 'function') switchTab('teacher', btn);
+    var catBtn = document.querySelector('#tab-teacher .cat-nav-btn[onclick*="cat-records"]');
+    if (catBtn) catBtn.click();
+    var subBtn = document.querySelector('#tab-teacher .sub-nav-btn[onclick*="sub-strategy"]');
     if (subBtn) subBtn.click();
   }
 
