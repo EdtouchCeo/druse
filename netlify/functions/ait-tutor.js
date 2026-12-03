@@ -237,14 +237,17 @@ exports.handler = async (event) => {
   // 정답 낱말을 뽑을 발표 노트와 장의 글은 브라우저가 보낸 것 대신 보관함의 차시 자료에서 읽는다.
   let room = null;
   if (role === 'student' && process.env.AIT_DEV_TEACHER !== '1') {
-    const checked = await studentRoom(event, ctx);
+    const checked = await studentRoom(event, ctx, { level, question });
     if (checked.error) return checked.error;
     room = checked;
     if (claudeOn()) llm.token = checked.aiToken;
   } else if (role === 'teacher' && claudeOn()) {
     llm.token = ait.bearer(event);
   }
-  if (!llm.token && !apiKey) return reply(503, { error: '튜터 설정이 준비되지 않았습니다. 선생님께 알려 주세요.', code: 'SERVER_CONFIG' });
+  if (!llm.token && !apiKey) {
+    if (room) await releaseSlot(room);
+    return reply(503, { error: '튜터 설정이 준비되지 않았습니다. 선생님께 알려 주세요.', code: 'SERVER_CONFIG' });
+  }
   // 발표 노트에는 확인 문항의 정답이 들어 있다. 학생 질문에는 노트를 AI에 보내지 않고, 정답 낱말만 뽑아 막는 데 쓴다.
   const hidden = role === 'student' ? hiddenTerms(ctx.notes, ctx.slideText) : [];
   if (role === 'student') delete ctx.notes;
@@ -275,16 +278,19 @@ exports.handler = async (event) => {
   } catch (e) {
     const msg = e.status === 429 ? '질문이 몰려 잠시 쉬고 있습니다. 30초쯤 뒤에 다시 물어보세요.' : '튜터가 답을 받지 못했습니다. 잠시 뒤 다시 물어보세요.';
     console.error('[ait-tutor] fail', e.status || e.message);
+    // 답을 만들지 못했으면 잡아 둔 자리를 비워 학생이 바로 다시 물을 수 있게 한다.
+    if (room) await releaseSlot(room);
     return reply(502, { error: msg });
   }
 };
 
 // 학생 질문의 방 확인: 참여 증표 → 열린 방 → 튜터 켜짐·퀴즈 아님 → 질문 간격. 통과하면 장의 글과 노트를 채운다.
-async function studentRoom(event, ctx) {
+async function studentRoom(event, ctx, asked) {
   const cfg = ait.config();
   if (!cfg) return { error: reply(503, { error: '튜터 설정이 준비되지 않았습니다. 선생님께 알려 주세요.', code: 'SERVER_CONFIG' }) };
   const me = ait.studentClaims(event);
   if (!me) return { error: reply(401, { error: '수업에 참여한 뒤 물어볼 수 있습니다. 참여 코드로 다시 들어와 주세요.', code: 'NO_ROOM_TOKEN' }) };
+  let slot = null;
   try {
     const rows = await ait.rest(cfg, `ait_rooms?id=eq.${encodeURIComponent(me.r)}&select=state,closed_at&limit=1`);
     const room = rows?.[0];
@@ -293,7 +299,22 @@ async function studentRoom(event, ctx) {
     if (room.state?.mode === 'quiz') return { error: reply(409, { error: '퀴즈가 진행 중일 때는 튜터가 답하지 않습니다. 퀴즈가 끝난 뒤 다시 물어보세요.', code: 'QUIZ_ACTIVE' }) };
     const since = new Date(Date.now() - STUDENT_GAP_MS).toISOString();
     const recent = await ait.rest(cfg, `ait_tutor_logs?member_id=eq.${encodeURIComponent(me.m)}&created_at=gt.${encodeURIComponent(since)}&select=id&limit=1`);
-    if (recent?.length) return { error: reply(429, { error: '조금 전에 물어봤습니다. 몇 초 뒤에 다시 물어보세요.', code: 'TOO_SOON' }) };
+    const tooSoon = { error: reply(429, { error: '조금 전에 물어봤습니다. 몇 초 뒤에 다시 물어보세요.', code: 'TOO_SOON' }) };
+    if (recent?.length) return tooSoon;
+    // AI를 부르기 전에 기록 행으로 자리를 먼저 잡는다. 같은 학생이 질문을 동시에 여러 개 보내면
+    // 모두 위의 확인을 통과하므로, 자리를 잡은 뒤 간격 안의 가장 이른 행이 내 것일 때만 계속한다.
+    // 자리 행을 만들지 못하면(표 제약 등) 튜터를 막지 않고 예전처럼 답한 뒤에 기록한다.
+    const slotRows = await ait.rest(cfg, 'ait_tutor_logs', {
+      method: 'POST', prefer: 'return=representation',
+      body: { room_id: me.r, member_id: me.m, slide: intOrNull(ctx.slideN), cell: intOrNull(ctx.cell?.n), level: asked.level, question: asked.question.slice(0, 2000), answer: '', flagged: false },
+    }).catch((e) => { console.error('[ait-tutor] slot', e.code); return null; });
+    slot = slotRows?.[0]?.id ?? null;
+    const first = slot === null ? null : await ait.rest(cfg, `ait_tutor_logs?member_id=eq.${encodeURIComponent(me.m)}&created_at=gt.${encodeURIComponent(since)}&select=id&order=created_at.asc,id.asc&limit=1`);
+    if (slot !== null && String(first?.[0]?.id) !== String(slot)) {
+      await releaseSlot({ cfg, slot });
+      slot = null;
+      return tooSoon;
+    }
     const lesson = await ait.downloadJSON(cfg, `${me.l}/lesson.json`);
     const slide = lesson?.slides?.find((s) => s.n === Number(ctx.slideN));
     ctx.lessonTitle = lesson?.title || ctx.lessonTitle;
@@ -307,20 +328,37 @@ async function studentRoom(event, ctx) {
     // 교사가 맡긴 토큰은 만료 전일 때만 쓴다. 없으면 Gemini가 답한다.
     const ai = room.state?.ai;
     const aiToken = ai?.v && Number(ai.exp) - Date.now() > 10000 ? ait.openToken(ai.v, cfg.key) : '';
-    return { cfg, me, aiToken };
+    return { cfg, me, aiToken, slot };
   } catch {
+    if (slot !== null) await releaseSlot({ cfg, slot });
     return { error: reply(503, { error: '수업 서버에 잠시 연결하지 못했습니다. 조금 뒤 다시 물어보세요.', code: 'UPSTREAM' }) };
   }
 }
 
 // 질문 기록(질문 간격 확인에도 쓴다)과 교사 화면의 "학생 튜터 질문"으로 보내기. 실패해도 학생 답은 돌려준다.
-async function recordStudent({ cfg, me }, ctx, x) {
-  const slide = Number.isInteger(Number(ctx.slideN)) ? Number(ctx.slideN) : null;
-  const cell = Number.isInteger(Number(ctx.cell?.n)) ? Number(ctx.cell.n) : null;
-  await ait.rest(cfg, 'ait_tutor_logs', {
-    method: 'POST', prefer: 'return=minimal',
-    body: { room_id: me.r, member_id: me.m, slide, cell, level: x.level, question: x.question.slice(0, 2000), answer: x.answer.slice(0, 4000), flagged: x.flagged },
-  }).catch((e) => console.error('[ait-tutor] log', e.code));
+const intOrNull = (v) => (v !== undefined && v !== null && v !== '' && Number.isInteger(Number(v)) ? Number(v) : null);
+
+// 잡아 둔 자리(답이 빈 기록 행)를 지운다. 실패해도 8초 뒤에는 다시 물을 수 있다.
+async function releaseSlot({ cfg, slot }) {
+  if (slot === undefined || slot === null) return;
+  await ait.rest(cfg, `ait_tutor_logs?id=eq.${encodeURIComponent(slot)}`, { method: 'DELETE', prefer: 'return=minimal' })
+    .catch((e) => console.error('[ait-tutor] release', e.code));
+}
+
+async function recordStudent({ cfg, me, slot }, ctx, x) {
+  const slide = intOrNull(ctx.slideN);
+  const cell = intOrNull(ctx.cell?.n);
+  // 자리로 잡아 둔 행에 답을 채운다. 자리를 잡지 못했으면 새 행으로 남긴다.
+  const write = slot === undefined || slot === null
+    ? ait.rest(cfg, 'ait_tutor_logs', {
+      method: 'POST', prefer: 'return=minimal',
+      body: { room_id: me.r, member_id: me.m, slide, cell, level: x.level, question: x.question.slice(0, 2000), answer: x.answer.slice(0, 4000), flagged: x.flagged },
+    })
+    : ait.rest(cfg, `ait_tutor_logs?id=eq.${encodeURIComponent(slot)}`, {
+      method: 'PATCH', prefer: 'return=minimal',
+      body: { level: x.level, answer: x.answer.slice(0, 4000), flagged: x.flagged },
+    });
+  await write.catch((e) => console.error('[ait-tutor] log', e.code));
   await ait.broadcast(cfg, [{ topic: `ait:${me.r}:teacher`, payload: { type: 'tutor-log', pid: me.m, slide, cell, level: x.level, flagged: x.flagged, question: x.question.slice(0, 500), answer: x.answer.slice(0, 1500) } }])
     .catch((e) => console.error('[ait-tutor] relay', e.code));
 }

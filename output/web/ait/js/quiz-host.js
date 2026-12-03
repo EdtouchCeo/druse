@@ -23,7 +23,15 @@ function shuffle(list, seed) {
 }
 
 export function createQuizHost({ lesson, quiz, room, music, render, present, onGotoSlide, url, code }) {
-  const questions = quiz.questions.map((q, i) => ({ ...q, items: q.type === 'order' ? shuffle(q.items.map((text, k) => ({ id: `i${k}`, text })), i + 3) : undefined }));
+  // 순서 문항의 보기 id는 문제마다 무작위로 붙인다. id에서 정답 순서를 알 수 없어야 한다.
+  // 정답 순서(ord)는 이 엔진 안에만 두고 학생에게는 id와 글만 보낸다.
+  const orderItems = (list, seed) => {
+    const used = new Set();
+    const rid = () => { let id; do { id = `o${Math.random().toString(36).slice(2, 8)}`; } while (used.has(id)); used.add(id); return id; };
+    return shuffle(list.map((text, k) => ({ id: rid(), text, ord: k })), seed);
+  };
+  const orderKey = (item) => item.items.slice().sort((a, b) => a.ord - b.ord);
+  const questions = quiz.questions.map((q, i) => ({ ...q, items: q.type === 'order' ? orderItems(q.items, i + 3) : undefined }));
   const players = new Map();
   const kicked = new Set();
   const answers = []; // 결과 내려받기용 기록
@@ -52,7 +60,7 @@ export function createQuizHost({ lesson, quiz, room, music, render, present, onG
   function publicQuestion() {
     const item = q();
     if (!item) return null;
-    return { type: item.type, prompt: item.prompt, choices: item.choices, items: item.items, time: item.time, double: !!item.double, image: item.image ? `${lesson.base}/${item.image}` : null };
+    return { type: item.type, prompt: item.prompt, choices: item.choices, items: item.items ? item.items.map((it) => ({ id: it.id, text: it.text })) : undefined, time: item.time, double: !!item.double, image: item.image ? `${lesson.base}/${item.image}` : null };
   }
 
   function view() {
@@ -129,9 +137,10 @@ export function createQuizHost({ lesson, quiz, room, music, render, present, onG
     if (item.type === 'choice') { correct = msg.answer === item.answer; shown = Number.isInteger(msg.answer) ? `${msg.answer + 1}` : ''; }
     else if (item.type === 'ox') { correct = msg.answer === item.answer; shown = msg.answer === true ? 'O' : msg.answer === false ? 'X' : ''; }
     else if (item.type === 'order') {
-      const want = item.items.slice().sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1))).map((x) => x.id);
+      const want = orderKey(item).map((x) => x.id);
       correct = Array.isArray(msg.answer) && msg.answer.length === want.length && msg.answer.every((id, i) => id === want[i]);
-      shown = Array.isArray(msg.answer) ? msg.answer.map((id) => Number(id.slice(1)) + 1).join('-') : '';
+      const ordOf = new Map(item.items.map((it) => [it.id, it.ord + 1]));
+      shown = Array.isArray(msg.answer) ? msg.answer.map((id) => ordOf.get(id) || '?').join('-') : '';
     } else if (item.type === 'short') {
       const text = String(msg.answer || '').slice(0, 40);
       correct = item.answer.some((a) => normShort(a) === normShort(text));
@@ -172,7 +181,7 @@ export function createQuizHost({ lesson, quiz, room, music, render, present, onG
   function correctText(item) {
     if (item.type === 'choice') return `${'가나다라'[item.answer]}. ${item.choices[item.answer]}`;
     if (item.type === 'ox') return item.answer ? 'O (맞다)' : 'X (아니다)';
-    if (item.type === 'order') return item.items.slice().sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1))).map((x) => x.text).join(' → ');
+    if (item.type === 'order') return orderKey(item).map((x) => x.text).join(' → ');
     return item.answer[0];
   }
 
@@ -248,7 +257,7 @@ export function createQuizHost({ lesson, quiz, room, music, render, present, onG
     if (item.type === 'choice') dist = item.choices.map((_, i) => got.filter((a) => a.answer === i).length);
     else if (item.type === 'ox') dist = [got.filter((a) => a.answer === true).length, got.filter((a) => a.answer === false).length];
     const right = got.filter((a) => a.correct).length;
-    const answerKey = item.type === 'order' ? item.items.slice().sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1))).map((x) => x.id) : item.answer;
+    const answerKey = item.type === 'order' ? orderKey(item).map((x) => x.id) : item.answer;
     reveal = { answer: answerKey, dist, rate: list.length ? Math.round((right / list.length) * 100) : 0, explain: item.explain, ref: { slide: item.slide, page: item.page }, teacherNote: item.teacher_note || '' };
     reveals[qIndex] = reveal;
     phase = 'reveal';

@@ -191,6 +191,61 @@ test('tutor: 학생은 증표가 있어야 하고, 튜터가 꺼졌거나 방금
   assert.equal((await ask(roomCookie())).statusCode, 429);
 });
 
+test('tutor: 동시에 보낸 질문은 먼저 자리를 잡은 하나만 AI를 부른다', async () => {
+  // 두 요청이 모두 간격 확인을 통과한 상황. 자리 행은 각자 만들지만 간격 안의 가장 이른 행은 7번이다.
+  let nextId = 7;
+  const deleted = [];
+  routes.push([(u) => u.includes('ait_rooms?id=eq.'), () => ({ json: [{ state: { tutor: true, mode: 'slides' }, closed_at: null }] })]);
+  routes.push([(u) => u.includes('ait_tutor_logs?member_id') && u.includes('order='), () => ({ json: [{ id: 7 }] })]);
+  routes.push([(u) => u.includes('ait_tutor_logs?member_id'), () => ({ json: [] })]);
+  routes.push(lessonRoute);
+  routes.push([(u, m) => u.endsWith('/rest/v1/ait_tutor_logs') && m === 'POST', () => ({ status: 201, json: [{ id: nextId++ }] })]);
+  routes.push([(u, m) => u.includes('ait_tutor_logs?id=eq.') && m === 'DELETE', (u) => { deleted.push(u.match(/id=eq\.(\d+)/)[1]); return { status: 204, raw: '' }; }]);
+  routes.push([(u, m) => u.includes('ait_tutor_logs?id=eq.') && m === 'PATCH', () => ({ status: 204, raw: '' })]);
+  routes.push([(u) => u.endsWith('/realtime/v1/api/broadcast'), () => ({ status: 202, raw: '' })]);
+  routes.push([(u) => u.includes('generativelanguage.googleapis.com'), () => ({ json: { candidates: [{ content: { parts: [{ text: '표의 빈칸을 먼저 세어 보세요.' }] } }] } })]);
+  const ask = () => tutor(post({ role: 'student', question: '힌트 주세요', context: { slideN: 1 } }, { cookie: roomCookie() }));
+  const results = await Promise.all([ask(), ask(), ask(), ask(), ask()]);
+  const codes = results.map((r) => r.statusCode).sort();
+  assert.deepEqual(codes, [200, 429, 429, 429, 429]);
+  const ai = calls.filter((c) => c.url.includes('generativelanguage.googleapis.com') || c.url.includes('/api/llm/'));
+  assert.equal(ai.length, 1, 'AI는 한 번만 부른다');
+  assert.deepEqual(deleted.sort(), ['10', '11', '8', '9'], '밀린 요청은 잡았던 자리를 지운다');
+  const slot = calls.find((c) => c.method === 'POST' && c.url.endsWith('/rest/v1/ait_tutor_logs'));
+  assert.equal(slot.body.answer, '', '자리 행은 답이 비어 있다');
+  assert.equal(slot.body.question, '힌트 주세요');
+});
+
+test('tutor: 답을 만들지 못하면 잡아 둔 자리를 비운다', async () => {
+  const deleted = [];
+  routes.push([(u) => u.includes('ait_rooms?id=eq.'), () => ({ json: [{ state: { tutor: true, mode: 'slides' }, closed_at: null }] })]);
+  routes.push([(u) => u.includes('ait_tutor_logs?member_id') && u.includes('order='), () => ({ json: [{ id: 3 }] })]);
+  routes.push([(u) => u.includes('ait_tutor_logs?member_id'), () => ({ json: [] })]);
+  routes.push(lessonRoute);
+  routes.push([(u, m) => u.endsWith('/rest/v1/ait_tutor_logs') && m === 'POST', () => ({ status: 201, json: [{ id: 3 }] })]);
+  routes.push([(u, m) => u.includes('ait_tutor_logs?id=eq.3') && m === 'DELETE', () => { deleted.push(3); return { status: 204, raw: '' }; }]);
+  routes.push([(u) => u.includes('generativelanguage.googleapis.com'), () => ({ status: 500, raw: 'boom' })]);
+  const res = await tutor(post({ role: 'student', question: '힌트 주세요', context: { slideN: 1 } }, { cookie: roomCookie() }));
+  assert.equal(res.statusCode, 502);
+  assert.deepEqual(deleted, [3]);
+});
+
+test('tutor: 자리 행을 만들지 못해도 답하고, 답한 뒤에 기록을 남긴다', async () => {
+  let posts = 0;
+  routes.push([(u) => u.includes('ait_rooms?id=eq.'), () => ({ json: [{ state: { tutor: true, mode: 'slides' }, closed_at: null }] })]);
+  routes.push([(u) => u.includes('ait_tutor_logs?member_id'), () => ({ json: [] })]);
+  routes.push(lessonRoute);
+  // 첫 POST(자리 잡기)는 표 제약으로 거절되고, 둘째 POST(답 기록)는 받는다.
+  routes.push([(u, m) => u.endsWith('/rest/v1/ait_tutor_logs') && m === 'POST', () => { posts += 1; return posts === 1 ? { status: 400, json: { code: '23502' } } : { status: 201, raw: '' }; }]);
+  routes.push([(u) => u.endsWith('/realtime/v1/api/broadcast'), () => ({ status: 202, raw: '' })]);
+  routes.push([(u) => u.includes('generativelanguage.googleapis.com'), () => ({ json: { candidates: [{ content: { parts: [{ text: '표의 빈칸을 먼저 세어 보세요.' }] } }] } })]);
+  const res = await tutor(post({ role: 'student', question: '힌트 주세요', context: { slideN: 1 } }, { cookie: roomCookie() }));
+  assert.equal(res.statusCode, 200);
+  assert.equal(posts, 2);
+  const last = calls.filter((c) => c.method === 'POST' && c.url.endsWith('/rest/v1/ait_tutor_logs')).at(-1);
+  assert.equal(last.body.answer, '표의 빈칸을 먼저 세어 보세요.');
+});
+
 test('tutor: 정답 낱말 막기는 띄어쓰기가 달라도 걸린다', () => {
   const { leaks } = require('../netlify/functions/ait-tutor')._test;
   assert.equal(leaks('이건 결 측 값 이야기예요', ['결측값']), true);
@@ -244,9 +299,12 @@ test('room: 교사가 참여 코드를 정할 수 있고, 맞지 않거나 겹�
 const RELAY = 'service-63986215827.us-west1.run.app/api/llm/generate-open';
 const tutorRoutes = (state, claude) => {
   routes.push([(u) => u.includes('ait_rooms?id=eq.'), () => ({ json: [{ state, closed_at: null }] })]);
+  // 간격 확인(빈 목록) → 자리 잡기(POST) → 간격 안의 가장 이른 행이 내 것인지 확인(order가 붙은 조회)
+  routes.push([(u) => u.includes('ait_tutor_logs?member_id') && u.includes('order='), () => ({ json: [{ id: 7 }] })]);
   routes.push([(u) => u.includes('ait_tutor_logs?member_id'), () => ({ json: [] })]);
   routes.push(lessonRoute);
-  routes.push([(u, m) => u.endsWith('/rest/v1/ait_tutor_logs') && m === 'POST', () => ({ status: 201, raw: '' })]);
+  routes.push([(u, m) => u.endsWith('/rest/v1/ait_tutor_logs') && m === 'POST', () => ({ status: 201, json: [{ id: 7 }] })]);
+  routes.push([(u, m) => u.includes('ait_tutor_logs?id=eq.7') && (m === 'PATCH' || m === 'DELETE'), () => ({ status: 204, raw: '' })]);
   routes.push([(u) => u.endsWith('/realtime/v1/api/broadcast'), () => ({ status: 202, raw: '' })]);
   routes.push([(u) => u.includes(RELAY), claude]);
   routes.push([(u) => u.includes('generativelanguage.googleapis.com'), () => ({ json: { candidates: [{ content: { parts: [{ text: '표의 빈칸을 먼저 세어 보세요.' }] } }] } })]);

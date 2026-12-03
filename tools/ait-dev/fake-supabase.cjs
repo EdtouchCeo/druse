@@ -63,7 +63,10 @@ function createFake({ contentRoot, serviceKey, approveAll = false, log = () => {
       hit.forEach((r) => Object.assign(r, body));
       return { status: 200, json: hit };
     }
-    if (method === 'DELETE') return { status: 200, json: [] };
+    if (method === 'DELETE') {
+      for (let i = rows.length - 1; i >= 0; i -= 1) if (matches(rows[i], params)) rows.splice(i, 1);
+      return { status: 200, json: [] };
+    }
     return { status: 405, json: {} };
   }
 
