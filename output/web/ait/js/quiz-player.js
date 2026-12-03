@@ -18,6 +18,37 @@ export function createQuizPlayer(root, { pid, send, code }) {
   let kicked = localStorage.getItem(kickKey) === '1';
   let timerClock = null;
   let rejoinSent = false;
+  let sid = null; // 지금 보고 있는 퀴즈의 표식
+  let pending = null; // 보냈지만 선생님 화면의 확인(quiz-got)을 아직 못 받은 답
+  let resendClock = null;
+  let sendNote = '';
+  const RESEND_MS = 2500;
+  const RESEND_TRIES = 3;
+
+  function clearPending() {
+    pending = null;
+    clearInterval(resendClock);
+    resendClock = null;
+  }
+
+  // 확인이 오지 않으면 같은 답을 다시 보낸다. 끝까지 오지 않으면 다시 답할 수 있게 문제 화면으로 돌린다.
+  function watchPending() {
+    clearInterval(resendClock);
+    resendClock = setInterval(() => {
+      if (!pending) { clearPending(); return; }
+      if (!view || view.phase !== 'question' || view.qIndex !== pending.q) { clearPending(); return; }
+      if (view.paused) return; // 멈춘 동안에는 선생님 화면이 답을 받지 않는다.
+      if (pending.tries < RESEND_TRIES) {
+        pending.tries += 1;
+        send({ type: 'quiz-answer', pid, q: pending.q, answer: pending.answer });
+        return;
+      }
+      clearPending();
+      sentQ = -1;
+      sendNote = '답이 전달되지 않았습니다. 다시 보내 주세요.';
+      paint();
+    }, RESEND_MS);
+  }
   let draftName = null;
   let finalReport = null;
   let onlyWrong = true;
@@ -47,7 +78,21 @@ export function createQuizPlayer(root, { pid, send, code }) {
     if (msg.type === 'quiz') {
       const prev = view;
       view = msg.view;
-      if (view.phase === 'question' && (!prev || prev.qIndex !== view.qIndex || prev.phase !== 'question')) { picked = []; shortDraft = ''; }
+      // 선생님이 퀴즈를 다시 열었거나 화면을 새로 고쳤으면 새 퀴즈다. 지난 퀴즈의 상태를 비우고 다시 참여한다.
+      if (view.sid && sid && view.sid !== sid) {
+        me.joined = false;
+        you = null;
+        sentQ = -1;
+        finalReport = null;
+        rejoinSent = false;
+        picked = [];
+        shortDraft = '';
+        sendNote = '';
+        clearPending();
+      }
+      if (view.sid) sid = view.sid;
+      if (pending && (view.phase !== 'question' || view.qIndex !== pending.q)) clearPending();
+      if (view.phase === 'question' && (!prev || prev.qIndex !== view.qIndex || prev.phase !== 'question')) { picked = []; shortDraft = ''; sendNote = ''; }
       if (view.phase === 'countdown' && prev?.phase !== 'countdown') play('count');
       if (!me.joined && !kicked && !rejoinSent && sessionStorage.getItem('ait_quiz_joined') === code) { rejoinSent = true; join(); }
       // 다른 학생이 답하거나 들어올 때마다 같은 화면이 다시 온다. 입력 중인 칸을 새로 만들면
@@ -75,6 +120,7 @@ export function createQuizPlayer(root, { pid, send, code }) {
       finalReport = msg;
       paint();
     } else if (msg.type === 'quiz-got') {
+      if (pending && pending.q === msg.q) clearPending();
       sentQ = msg.q;
       paint();
     } else if (msg.type === 'kick') {
@@ -124,14 +170,24 @@ export function createQuizPlayer(root, { pid, send, code }) {
 
   function answerUi() {
     const q = view.q;
-    const sendAnswer = (answer) => { send({ type: 'quiz-answer', pid, q: view.qIndex, answer }); sentQ = view.qIndex; paint(); };
+    // 일시 정지 중에는 선생님 화면이 답을 받지 않으므로 보내지 않는다.
+    const stop = !!view.paused;
+    const sendAnswer = (answer) => {
+      if (view.paused) return;
+      send({ type: 'quiz-answer', pid, q: view.qIndex, answer });
+      sentQ = view.qIndex;
+      sendNote = '';
+      pending = { q: view.qIndex, answer, tries: 0 };
+      watchPending();
+      paint();
+    };
     if (q.type === 'choice') {
-      return el('div', { class: `qp-grid n${q.choices.length}` }, ...q.choices.map((text, i) => el('button', { type: 'button', class: `qz-opt c${i}`, onclick: () => sendAnswer(i) }, el('b', {}, LETTERS[i]), el('span', {}, text))));
+      return el('div', { class: `qp-grid n${q.choices.length}` }, ...q.choices.map((text, i) => el('button', { type: 'button', class: `qz-opt c${i}`, disabled: stop, onclick: () => sendAnswer(i) }, el('b', {}, LETTERS[i]), el('span', {}, text))));
     }
     if (q.type === 'ox') {
       return el('div', { class: 'qp-grid n2' },
-        el('button', { type: 'button', class: 'qz-opt c0', onclick: () => sendAnswer(true) }, el('b', {}, 'O'), el('span', {}, '맞다')),
-        el('button', { type: 'button', class: 'qz-opt c3', onclick: () => sendAnswer(false) }, el('b', {}, 'X'), el('span', {}, '아니다')));
+        el('button', { type: 'button', class: 'qz-opt c0', disabled: stop, onclick: () => sendAnswer(true) }, el('b', {}, 'O'), el('span', {}, '맞다')),
+        el('button', { type: 'button', class: 'qz-opt c3', disabled: stop, onclick: () => sendAnswer(false) }, el('b', {}, 'X'), el('span', {}, '아니다')));
     }
     if (q.type === 'order') {
       const done = picked.length === q.items.length;
@@ -142,12 +198,12 @@ export function createQuizPlayer(root, { pid, send, code }) {
           return el('button', { type: 'button', class: `qz-opt c${i % 4}${pos >= 0 ? ' picked' : ''}`, onclick: () => { if (pos >= 0) picked = picked.slice(0, pos); else picked.push(it.id); paint(); } },
             el('b', {}, pos >= 0 ? String(pos + 1) : '·'), el('span', {}, it.text));
         }),
-        el('button', { type: 'button', class: 'btn-gold', disabled: !done, onclick: () => sendAnswer(picked) }, done ? '이 순서로 보내기' : `${q.items.length - picked.length}개 더 고르기`));
+        el('button', { type: 'button', class: 'btn-gold', disabled: !done || stop, onclick: () => sendAnswer(picked) }, done ? '이 순서로 보내기' : `${q.items.length - picked.length}개 더 고르기`));
     }
     // 일시 정지처럼 화면을 새로 그릴 때도 적던 답을 되살린다.
     const input = el('input', { class: 'qp-short-input', maxlength: '40', autocomplete: 'off', 'aria-label': '답', value: shortDraft });
     input.addEventListener('input', () => { shortDraft = input.value; });
-    return el('form', { class: 'qp-short', onsubmit: (e) => { e.preventDefault(); if (input.value.trim()) sendAnswer(input.value.trim()); } }, input, el('button', { type: 'submit', class: 'btn-gold' }, '보내기'));
+    return el('form', { class: 'qp-short', onsubmit: (e) => { e.preventDefault(); if (input.value.trim()) sendAnswer(input.value.trim()); } }, input, el('button', { type: 'submit', class: 'btn-gold', disabled: stop }, '보내기'));
   }
 
   function timer() {
@@ -224,13 +280,15 @@ export function createQuizPlayer(root, { pid, send, code }) {
     else if (view.phase === 'lobby') body = card(avatarUrl(me.avatar), `${me.name}, 반가워요`, el('p', {}, '선생님이 시작하면 문제가 나옵니다.'), formError ? el('p', { class: 'msg error' }, formError) : null, el('p', { class: 'hint' }, `지금 ${view.count}명이 들어와 있습니다.`));
     else if (view.phase === 'countdown') body = el('div', { class: 'qp-card' }, el('div', { class: 'qz-picket small' }, el('img', { src: '/img/daeryuni/pose_picket.webp', alt: '' }), el('span', { class: 'qz-picket-num' }, String(view.countdown))), el('h2', {}, `문제 ${view.qIndex + 1}`));
     else if (view.phase === 'question') {
-      if (sentQ === view.qIndex) body = card('/img/daeryuni/face_thinking.webp', '답을 보냈습니다', el('p', {}, `친구들을 기다리는 중입니다. 응답 ${view.answered} / ${view.count}`));
+      if (sentQ === view.qIndex) body = card('/img/daeryuni/face_thinking.webp', pending ? '답을 보내고 있습니다' : '답을 보냈습니다', el('p', {}, `친구들을 기다리는 중입니다. 응답 ${view.answered} / ${view.count}`));
       else {
         body = el('div', { class: 'qp-question' },
           el('p', { class: 'qp-progress' }, el('img', { src: '/img/daeryuni/face_thinking.webp', alt: '' }), `문제 ${view.qIndex + 1} / ${view.total}${view.paused ? ' · 일시 정지' : ''}`, view.q.double ? el('span', { class: 'qz-double' }, '2배 점수') : null),
           timer(),
           el('h2', { class: 'qp-prompt' }, view.q.prompt),
           view.q.image ? el('img', { class: 'qp-img', src: view.q.image, alt: '문항 그림' }) : null,
+          view.paused ? el('p', { class: 'hint', role: 'status' }, '선생님이 잠시 멈췄습니다. 다시 시작하면 답할 수 있습니다.') : null,
+          sendNote ? el('p', { class: 'msg error', role: 'alert' }, sendNote) : null,
           answerUi());
       }
     } else if (view.phase === 'reveal') {

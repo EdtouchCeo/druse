@@ -143,6 +143,10 @@ async function member(cfg, teacher, body) {
   return ait.reply(200, { ok: true });
 }
 
+const JOIN_TRIES = 30;
+const JOIN_BUDGET_MS = 7000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function join(cfg, event, body) {
   const code = String(body.code || '').toUpperCase();
   if (!/^[A-Z2-9]{6}$/.test(code)) throw new ait.HttpError(400, '참여 코드는 영문과 숫자 6자리입니다.', 'BAD_CODE');
@@ -154,7 +158,11 @@ async function join(cfg, event, body) {
 
   let me = (await ait.rest(cfg, `ait_members?room_id=eq.${q(room.id)}&user_id=eq.${q(user.id)}&select=id,participant_no,kicked&limit=1`))?.[0];
   if (me?.kicked) throw new ait.HttpError(403, '선생님이 이 기기의 참여를 멈췄습니다.', 'KICKED');
-  for (let i = 0; !me && i < 6; i += 1) {
+  // 한 반이 한꺼번에 들어오면 여러 명이 같은 번호를 읽는다. 번호가 겹치면 사람마다 다른 시간만큼 쉬었다가
+  // 다시 읽어, 같은 번호로 또 몰리지 않게 한다. 함수 시간 제한 안에 끝나도록 전체 시간도 본다.
+  const started = Date.now();
+  for (let i = 0; !me && i < JOIN_TRIES && Date.now() - started < JOIN_BUDGET_MS; i += 1) {
+    if (i > 0) await sleep(Math.random() * Math.min(900, 150 * i));
     const last = await ait.rest(cfg, `ait_members?room_id=eq.${q(room.id)}&select=participant_no&order=participant_no.desc&limit=1`);
     const no = (last?.[0]?.participant_no || 0) + 1;
     if (no > MAX_MEMBERS) throw new ait.HttpError(403, `한 수업에는 ${MAX_MEMBERS}명까지 들어올 수 있습니다.`, 'FULL');

@@ -127,7 +127,18 @@ export async function joinStudentRoom(code, { onStatus } = {}) {
   } catch {
     throw Object.assign(new Error('수업 서버에 들어가지 못했습니다. 잠시 뒤 다시 시도해 주세요.'), { code: 'ANON' });
   }
-  const info = await api('room', { action: 'join', code }, { Authorization: `Bearer ${token}` });
+  // 한 반이 한꺼번에 들어오면 서버가 잠깐 못 받을 수 있다. 사람마다 다른 시간만큼 쉬었다가 몇 번 더 시도한다.
+  let info;
+  for (let i = 0; ; i += 1) {
+    try {
+      info = await api('room', { action: 'join', code }, { Authorization: `Bearer ${token}` });
+      break;
+    } catch (e) {
+      const again = e.code === 'JOIN' || e.code === 'UPSTREAM' || e.code === 'NETWORK' || (e.status >= 500 && !e.code);
+      if (!again || i >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 400 + Math.random() * 900 * (i + 1)));
+    }
+  }
   const handlers = new Set();
   const dispatch = (m) => handlers.forEach((fn) => fn(m));
   const sock = createSocket(studentToken, { onStatus });
@@ -140,16 +151,26 @@ export async function joinStudentRoom(code, { onStatus } = {}) {
 
   let queue = [];
   let timer = null;
+  const tries = new WeakMap(); // 메시지별 다시 보낸 횟수
   const flush = async () => {
     timer = null;
     const batch = queue.splice(0, 5);
     if (!batch.length) return;
+    let wait = 150;
     try {
       await api('relay', { messages: batch });
     } catch (e) {
       if (e.code === 'NO_ROOM_TOKEN') onStatus && onStatus('expired');
+      // 무선망이 잠깐 끊겼거나 서버가 잠깐 못 받은 경우에는 버리지 않고 두 번까지 다시 보낸다(ping은 다음 것이 곧 온다).
+      const transient = e.code === 'NETWORK' || (e.status >= 500 && e.code !== 'NO_ROOM_TOKEN');
+      if (transient) {
+        const keep = batch.filter((m) => m.type !== 'ping' && (tries.get(m) || 0) < 2);
+        keep.forEach((m) => tries.set(m, (tries.get(m) || 0) + 1));
+        queue = [...keep, ...queue];
+        wait = 900;
+      }
     }
-    if (queue.length) timer = setTimeout(flush, 150);
+    if (queue.length) timer = setTimeout(flush, wait);
   };
   return {
     pid: info.memberId,

@@ -32,6 +32,8 @@ export function createQuizHost({ lesson, quiz, room, music, render, present, onG
   };
   const orderKey = (item) => item.items.slice().sort((a, b) => a.ord - b.ord);
   const questions = quiz.questions.map((q, i) => ({ ...q, items: q.type === 'order' ? orderItems(q.items, i + 3) : undefined }));
+  // 퀴즈를 열 때마다 달라지는 표식. 학생 화면이 '새 퀴즈'를 알아보고 다시 참여하는 데 쓴다.
+  const sid = Math.random().toString(36).slice(2, 10);
   const players = new Map();
   const kicked = new Set();
   const answers = []; // 결과 내려받기용 기록
@@ -66,7 +68,7 @@ export function createQuizHost({ lesson, quiz, room, music, render, present, onG
   function view() {
     const answered = qIndex >= 0 ? active().filter((p) => p.answers[qIndex]).length : 0;
     return {
-      phase, title: quiz.title || `${lesson.title} 퀴즈`, code, url, total: questions.length, qIndex,
+      sid, phase, title: quiz.title || `${lesson.title} 퀴즈`, code, url, total: questions.length, qIndex,
       count: active().length,
       players: active().map((p) => ({ pid: p.pid, name: p.name, avatar: p.avatar })),
       q: phase === 'lobby' ? null : publicQuestion(),
@@ -130,6 +132,8 @@ export function createQuizHost({ lesson, quiz, room, music, render, present, onG
 
   function answer(msg) {
     const p = players.get(msg.pid);
+    // 이미 받은 답이 다시 오면(학생 기기가 확인을 못 받아 다시 보낸 경우) 받았다고만 알린다.
+    if (p && !p.kicked && msg.q === qIndex && p.answers[qIndex]) { room.send({ type: 'quiz-got', pid: p.pid, q: qIndex }); return; }
     if (!p || p.kicked || phase !== 'question' || paused || msg.q !== qIndex || p.answers[qIndex]) return;
     const item = q();
     let correct = false;
