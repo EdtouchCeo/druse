@@ -143,7 +143,7 @@ const list=(properties:Record<string,unknown>)=>({type:'array',items:obj(propert
 export const CHUNK_SCHEMA=obj({
  elements:list({id:{type:'string',enum:ELEMENT_IDS},level:{type:'string',enum:LEVELS},comment:{type:'string',description:'이 부분의 기록에서 확인되는 사실과 그에 대한 해석 2~3문장'},evidence:quotes,question:{type:'string',description:'상담에서 학생에게 확인할 질문 한 문장'}}),
  subjects:list({subject:{type:'string'},grade,topic:{type:'string',description:'이 과목에서 다룬 탐구·활동 주제. 없으면 빈 문자열'},summary:{type:'string',description:'세부능력 및 특기사항에서 드러난 배움을 2문장으로'},behaviors:{type:'array',items:{type:'string',enum:[...BEHAVIORS]}},evidence:quotes,thin:{type:'boolean',description:'수업 내용만 나열되어 학생의 구체적인 행동이 드러나지 않으면 true'}}),
- activities:list({area:{type:'string',description:'자율·자치활동, 동아리활동, 진로활동, 봉사활동, 행동특성 및 종합의견, 수상경력, 독서활동, 출결상황 등 원문의 항목 이름'},grade,topic:{type:'string'},role:{type:'string',description:'학생이 맡은 역할. 드러나지 않으면 빈 문자열'},summary:{type:'string'},evidence:quotes}),
+ activities:list({area:{type:'string',description:'자율·자치활동, 동아리활동, 진로활동, 봉사활동, 행동특성 및 종합의견, 독서활동, 출결상황 등 원문의 항목 이름. 수상경력은 넣지 않는다'},grade,topic:{type:'string'},role:{type:'string',description:'학생이 맡은 역할. 드러나지 않으면 빈 문자열'},summary:{type:'string'},evidence:quotes}),
  courses:list({subject:{type:'string'},grade}),
  suggestions:list({title:{type:'string'},how:{type:'string',description:'남은 학기에 학교 안에서 할 수 있는 구체적인 방법'},element:{type:'string',enum:[...ELEMENT_IDS,'']}}),
  cautions:{type:'array',items:{type:'string'}},
@@ -171,7 +171,7 @@ ${ELEMENTS.map(e=>`- ${e.id}: ${e.label} - ${e.look}`).join('\n')}
 ${RULES}
 - elements에는 이 부분에서 근거를 찾은 요소만 넣습니다. level은 두드러짐(구체적인 행동과 과정이 여러 번 확인됨), 양호(확인되나 구체성이 보통), 보완 필요(기록에서 부족함이 직접 확인됨), 근거 부족(관련 기록은 있으나 판단하기 어려움) 가운데 고릅니다.
 - subjects에는 세부능력 및 특기사항이 있는 과목을 빠짐없이 넣습니다. behaviors에는 원문에서 실제로 확인되는 행동만 고릅니다.
-- activities에는 교과 밖의 기록을 항목·학년별로 넣습니다.
+- activities에는 비교과 활동 기록을 항목·학년별로 넣습니다. 수상경력은 넣지 않습니다.
 - courses에는 성적표나 세특에 나온 이수 과목을 학년과 함께 넣습니다.
 - suggestions에는 남은 학기에 할 수 있는 일을 0~3개 씁니다. cautions에는 교사가 원문과 대조해야 할 점을 씁니다.
 - 해당하는 내용이 없는 배열은 빈 배열로 둡니다.`
@@ -195,6 +195,8 @@ const str=(v:unknown)=>typeof v==='string'?v.trim():''
 const rows=(v:unknown)=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object') as Raw[]:[]
 const gradeOf=(v:unknown)=>typeof v==='number'&&v>=1&&v<=3?Math.round(v):null
 const strings=(v:unknown)=>(Array.isArray(v)?v:[]).map(str).filter(Boolean)
+/** 수상경력은 보고서에 넣지 않는다. AI가 넣어 보낸 행과 예전에 저장한 결과의 행을 함께 거른다. */
+export const isAwardArea=(area:string)=>/수\s*상/.test(area)
 export interface ChunkOut {elements:{id:ElementId;level:Level;comment:string;evidence:Quote[];question:string}[];subjects:SubjectNote[];activities:ActivityNote[];courses:Course[];suggestions:Suggestion[];cautions:string[]}
 export interface OverviewOut {summary:string;flows:GradeFlow[];threads:Thread[];cautions:string[]}
 export function normalizeChunk(raw:unknown,index:SourceIndex):ChunkOut{
@@ -202,7 +204,7 @@ export function normalizeChunk(raw:unknown,index:SourceIndex):ChunkOut{
  return {
   elements:rows(r.elements).filter(x=>ELEMENT_IDS.includes(x.id as ElementId)).map(x=>({id:x.id as ElementId,level:LEVELS.includes(x.level as Level)?x.level as Level:'근거 부족',comment:str(x.comment),evidence:checkQuotes(x.evidence,index),question:str(x.question)})),
   subjects:rows(r.subjects).map(x=>({subject:str(x.subject),grade:gradeOf(x.grade),topic:str(x.topic),summary:str(x.summary),behaviors:strings(x.behaviors).filter((b):b is Behavior=>(BEHAVIORS as readonly string[]).includes(b)),evidence:checkQuotes(x.evidence,index),thin:x.thin===true})).filter(x=>x.subject),
-  activities:rows(r.activities).map(x=>({area:str(x.area),grade:gradeOf(x.grade),topic:str(x.topic),role:str(x.role),summary:str(x.summary),evidence:checkQuotes(x.evidence,index)})).filter(x=>x.area&&x.summary),
+  activities:rows(r.activities).map(x=>({area:str(x.area),grade:gradeOf(x.grade),topic:str(x.topic),role:str(x.role),summary:str(x.summary),evidence:checkQuotes(x.evidence,index)})).filter(x=>x.area&&x.summary&&!isAwardArea(x.area)),
   courses:rows(r.courses).map(x=>({subject:str(x.subject),grade:gradeOf(x.grade)})).filter(x=>x.subject),
   suggestions:rows(r.suggestions).map(x=>({title:str(x.title),how:str(x.how),element:ELEMENT_IDS.includes(x.element as ElementId)?x.element as ElementId:'' as const})).filter(x=>x.title),
   cautions:strings(r.cautions),

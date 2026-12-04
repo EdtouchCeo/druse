@@ -23,13 +23,13 @@ test('prepareForAi masks names split by spaces and still works without known ide
  assert.ok(!plain.text.includes('홍길동'));assert.ok(!plain.text.includes('4123456'))
 })
 
-test('prepareForAi drops the school violence section and masks school, birth date, given name and teacher-chosen words',()=>{
+test('prepareForAi drops the awards and school violence sections and masks school, birth date, given name and teacher-chosen words',()=>{
  const out=prepareForAi([
-  '3. 수상경력\n교내 탐구대회 장려상 합성고등학교장\n생년월일: 2009. 1. 1.\n담임 성명: 이담임',
+  '2. 출결상황\n개근 합성고등학교장\n생년월일: 2009. 1. 1.\n담임 성명: 이담임\n3. 수상경력\n교내 탐구대회 장려상',
   '5. 학교폭력 조치상황 관리\n제1호 서면사과 조치 내용\n6. 창의적 체험활동상황\n합성이는 모둠에서 박동료와 실험을 설계함. 합성 학생은 발표를 맡음.',
  ],{name:'김합성',extra:['박동료']})
- for(const leaked of ['합성고등학교','2009. 1. 1','이담임','서면사과','합성이는','합성 학생','박동료'])assert.ok(!out.text.includes(leaked),leaked)
- assert.match(out.text,/\[학교폭력 조치상황 제외\]/)
+ for(const leaked of ['합성고등학교','2009. 1. 1','이담임','장려상','서면사과','합성이는','합성 학생','박동료'])assert.ok(!out.text.includes(leaked),leaked)
+ assert.match(out.text,/\[수상경력 제외\]/);assert.match(out.text,/\[학교폭력 조치상황 제외\]/)
  assert.match(out.text,/\[학교\]장/);assert.match(out.text,/\[가림\]와 실험을 설계함/)
  assert.match(out.text,/\[2쪽\]/)
  assert.ok(out.removed.some(r=>r.label==='직접 가린 낱말'))

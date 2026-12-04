@@ -173,7 +173,7 @@ test('report shows nine sections in order, escapes text, and can hide identity',
  const {report}=await analyze()
  report.summary='<script>alert(1)</script> 요약'
  const subject={studentNumber:'10101',studentName:'김합성',grade:2,targetMajor:'환경공학',createdAt:'2026-12-04T01:00:00.000Z',report}
- assert.deepEqual(reportSections(subject).map(s=>s.title),['한 장 요약','역량별 상세','학년별 흐름','과목별 세특','교과 밖 활동','이수 과목','남은 학기 제안','상담 질문지','원문 대조'])
+ assert.deepEqual(reportSections(subject).map(s=>s.title),['한 장 요약','역량별 상세','학년별 흐름','과목별 세특','비교과 활동','이수 과목','남은 학기 제안','상담 질문지','원문 대조'])
  const html=buildReportHtml(subject,{showIdentity:true})
  assert.ok(!html.includes('<script>alert'));assert.ok(html.includes('&lt;script&gt;'))
  assert.ok(!/(?:src|href)=["']?https?:/.test(html),'외부 자원을 부르지 않는다')

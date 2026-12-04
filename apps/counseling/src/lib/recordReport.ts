@@ -3,7 +3,7 @@
  * 화면과 인쇄물이 같은 순서·같은 내용이 되도록 한 곳에서 만든다. 화면은 절을 하나씩 보여 주고, 인쇄물은 모두 이어 붙인다.
  * 이 파일은 문자열만 만든다. 네트워크 요청을 하지 않는다.
  */
-import {BEHAVIORS,COMPETENCIES,ELEMENTS,elementOf,type ElementFinding,type Level,type Quote,type RecordReport} from './recordAnalysis'
+import {BEHAVIORS,COMPETENCIES,ELEMENTS,elementOf,isAwardArea,type ElementFinding,type Level,type Quote,type RecordReport} from './recordAnalysis'
 
 export interface ReportSubject {studentNumber:string;studentName:string;grade:number;targetMajor:string;createdAt:string;report:RecordReport}
 export interface ReportOptions {showIdentity:boolean}
@@ -28,7 +28,7 @@ export function unverifiedQuotes(r:RecordReport):{from:string;text:string}[]{
  return [
   ...r.elements.flatMap(e=>e.evidence.filter(q=>!q.verified).map(q=>({from:elementOf(e.id).label,text:q.text}))),
   ...r.subjects.flatMap(s=>s.evidence.filter(q=>!q.verified).map(q=>({from:`${s.grade?s.grade+'학년 ':''}${s.subject}`,text:q.text}))),
-  ...r.activities.flatMap(s=>s.evidence.filter(q=>!q.verified).map(q=>({from:`${s.grade?s.grade+'학년 ':''}${s.area}`,text:q.text}))),
+  ...r.activities.filter(a=>!isAwardArea(a.area)).flatMap(s=>s.evidence.filter(q=>!q.verified).map(q=>({from:`${s.grade?s.grade+'학년 ':''}${s.area}`,text:q.text}))),
  ]
 }
 
@@ -86,10 +86,11 @@ function subjectsSection(r:RecordReport):string{
 }
 
 function activitiesSection(r:RecordReport):string{
- if(!r.activities.length)return empty('교과 밖의 기록을 찾지 못했습니다.')
+ const activities=r.activities.filter(a=>!isAwardArea(a.area))
+ if(!activities.length)return empty('비교과 활동 기록을 찾지 못했습니다.')
  return `<div class="rr-scroll"><table class="rr-table rr-activities">
   <thead><tr><th scope="col">학년</th><th scope="col">항목</th><th scope="col">주제·역할</th><th scope="col">기록에서 확인되는 점</th></tr></thead>
-  <tbody>${r.activities.map(a=>`<tr><td class="rr-nowrap">${gradeText(a.grade)}</td><th scope="row">${esc(a.area)}</th><td>${esc(a.topic)}${a.role?`<br><span class="rr-muted">역할: ${esc(a.role)}</span>`:''}</td><td>${esc(a.summary)}${quoteList(a.evidence.slice(0,2))}</td></tr>`).join('')}</tbody>
+  <tbody>${activities.map(a=>`<tr><td class="rr-nowrap">${gradeText(a.grade)}</td><th scope="row">${esc(a.area)}</th><td>${esc(a.topic)}${a.role?`<br><span class="rr-muted">역할: ${esc(a.role)}</span>`:''}</td><td>${esc(a.summary)}${quoteList(a.evidence.slice(0,2))}</td></tr>`).join('')}</tbody>
  </table></div>`
 }
 
@@ -133,7 +134,7 @@ function verifySection(r:RecordReport):string{
  ${quotes.length?`<ul class="rr-checklist rr-boxes">${quotes.map(q=>`<li><span class="rr-source">${esc(q.from)}</span>“${esc(q.text)}”</li>`).join('')}</ul>`:empty('모든 인용문이 보낸 글에서 그대로 확인되었습니다.')}
  <h3 class="rr-sub">확인할 점</h3>
  ${r.cautions.length?`<ul class="rr-checklist rr-boxes">${r.cautions.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:empty('따로 확인할 점이 없습니다.')}
- <p class="rr-muted">분석 범위: ${r.parts.map(p=>`${esc(p.label)} ${p.state==='done'?'완료':'실패'}`).join(' · ')}. 인적·학적사항과 학교폭력 조치상황 항목은 AI에 보내지 않아 분석에 들어 있지 않습니다.</p>`
+ <p class="rr-muted">분석 범위: ${r.parts.map(p=>`${esc(p.label)} ${p.state==='done'?'완료':'실패'}`).join(' · ')}. 인적·학적사항, 수상경력, 학교폭력 조치상황 항목은 AI에 보내지 않아 분석에 들어 있지 않습니다.</p>`
 }
 
 /** 보고서의 절. 화면 탭과 인쇄물이 이 순서를 함께 쓴다. */
@@ -144,7 +145,7 @@ export function reportSections(s:ReportSubject):ReportSection[]{
   {id:'elements',title:'역량별 상세',html:elementsSection(r)},
   {id:'flow',title:'학년별 흐름',html:flowSection(r)},
   {id:'subjects',title:'과목별 세특',html:subjectsSection(r)},
-  {id:'activities',title:'교과 밖 활동',html:activitiesSection(r)},
+  {id:'activities',title:'비교과 활동',html:activitiesSection(r)},
   {id:'courses',title:'이수 과목',html:coursesSection(r,s.targetMajor)},
   {id:'plan',title:'남은 학기 제안',html:planSection(r)},
   {id:'questions',title:'상담 질문지',html:questionsSection(r)},

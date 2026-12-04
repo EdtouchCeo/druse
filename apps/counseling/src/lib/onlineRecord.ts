@@ -1,7 +1,7 @@
 /*
  * 온라인 학생부 PDF 분석의 입력 쪽 — PDF 읽기, 개인정보 가림, 서버 AI(Claude) 호출.
  * 1) PDF 글자는 브라우저에서 꺼낸다(파일 자체는 어디에도 올리지 않는다).
- * 2) 인적·학적사항과 학교폭력 조치상황 항목은 통째로 빼고, 이름·학번·주민등록번호·연락처·주소·학교 이름을 지운 글만 보낸다.
+ * 2) 인적·학적사항, 수상경력, 학교폭력 조치상황 항목은 통째로 빼고, 이름·학번·주민등록번호·연락처·주소·학교 이름을 지운 글만 보낸다.
  * 3) AI로 보내는 것은 이 글뿐이다. 분석 결과는 어떤 요청에도 다시 싣지 않는다(recordAnalysis.ts).
  * 4) 결과는 이 브라우저에만 둔다(recordStore.ts). 학교 서버·온라인 기록에 보내지 않는다.
  * Claude API 키는 EdTouch 서버에만 있다. 승인 교사인지는 서버가 교사 세션 토큰으로 다시 확인한다.
@@ -117,7 +117,8 @@ export function segmentRecord(text:string):Segment[]{
  return out
 }
 
-const DROPPED:SectionKey[]=['identity','violence']
+// 수상경력은 대입에 반영되지 않아 분석에서 뺀다.
+const DROPPED:SectionKey[]=['identity','awards','violence']
 const ID_PATTERNS:[string,RegExp][]=[
  ['주민등록번호',/\b\d{6}\s*-\s*[1-8][\d*]{6}\b/g],
  ['전화번호',/\b0\d{1,2}\s*[-)]\s*\d{3,4}\s*-\s*\d{4}\b/g],
@@ -130,7 +131,7 @@ const validNumber=(v?:string)=>{const n=v?.trim()||'';return /^\d{4,8}$/.test(n)
 
 /**
  * 외부로 보내기 전에 개인을 알아볼 수 있는 정보를 지운다.
- * 인적·학적사항과 학교폭력 조치상황 항목은 통째로 빼고, 나머지에서 이름·학번·주민등록번호·전화·주소·학교 이름 등을 가린다.
+ * 인적·학적사항, 수상경력, 학교폭력 조치상황 항목은 통째로 빼고, 나머지에서 이름·학번·주민등록번호·전화·주소·학교 이름 등을 가린다.
  * extra는 교사가 미리보기에서 직접 고른 낱말이다.
  */
 export function prepareForAi(pages:string[],known:KnownIdentity={}):PreparedText{

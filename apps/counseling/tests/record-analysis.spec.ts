@@ -159,7 +159,7 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
 
  // 화면: 보고서 순서대로 아홉 절
  const tabs=page.getByRole('navigation',{name:'보고서 차례'}).getByRole('button')
- await expect(tabs).toHaveText(['1한 장 요약','2역량별 상세','3학년별 흐름','4과목별 세특','5교과 밖 활동','6이수 과목','7남은 학기 제안','8상담 질문지','9원문 대조'])
+ await expect(tabs).toHaveText(['1한 장 요약','2역량별 상세','3학년별 흐름','4과목별 세특','5비교과 활동','6이수 과목','7남은 학기 제안','8상담 질문지','9원문 대조'])
  await expect(page.getByText('이 브라우저에 보관됨')).toBeVisible()
  await expect(page.getByRole('button',{name:/전략에 넣기/})).toHaveCount(0)
  const report=page.locator('.or-report')
