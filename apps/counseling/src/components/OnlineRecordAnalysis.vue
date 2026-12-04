@@ -164,12 +164,12 @@ async function removeAll(){
   <div>
    <span class="or-eyebrow">서버 AI 분석 · 결과는 이 브라우저에만 보관</span>
    <h2 id="online-record-title">학생부 PDF 분석</h2>
-   <p>평가 요소 10개를 원문 근거와 함께 살피고, 상담에 쓸 학생 성장 보고서를 만듭니다.</p>
+   <p>평가 요소 10개를 원문 근거와 함께 살피고, 상담에 쓸 학생 성장 전략 보고서를 만듭니다.</p>
   </div>
   <ol class="or-steps" aria-label="분석 순서">
    <li :class="{on:stage==='pick'||stage==='reading',done:['ready','running','done'].includes(stage)}"><span>1</span>PDF 선택</li>
    <li :class="{on:stage==='ready',done:['running','done'].includes(stage)}"><span>2</span>보낼 글 확인</li>
-   <li :class="{on:stage==='running'||stage==='done'}"><span>3</span>성장 보고서</li>
+   <li :class="{on:stage==='running'||stage==='done'}"><span>3</span>성장 전략 보고서</li>
   </ol>
  </header>
 

@@ -1,5 +1,5 @@
 /*
- * 대륜고 학생 성장 보고서(학생부 분석 종합 보고서).
+ * 대륜고 학생 성장 전략 보고서(학생부 분석 종합 보고서).
  * 화면과 인쇄물이 같은 순서·같은 내용이 되도록 한 곳에서 만든다. 화면은 절을 하나씩 보여 주고, 인쇄물은 모두 이어 붙인다.
  * 이 파일은 문자열만 만든다. 네트워크 요청을 하지 않는다.
  */
@@ -340,9 +340,9 @@ export function buildReportHtml(s:ReportSubject,options:ReportOptions={showIdent
  const sections=reportSections(s,'document')
  // 한 장 요약은 첫 쪽에 혼자 두고, 표가 긴 진학 정보와 학생과 마주 앉아 쓰는 상담 질문지는 새 쪽에서 시작한다.
  const breaks=new Set(['elements','admissions','questions'])
- return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>대륜고 학생 성장 보고서${who?' · '+esc(who):''}</title><style>${REPORT_CSS}${PRINT_CSS}</style></head><body>
-<div class="rp-bar"><span>대륜고 학생 성장 보고서 · 인쇄 창에서 ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</span><button type="button" onclick="window.print()">인쇄·PDF 저장</button></div>
-<header class="rp-head"><h1>대륜고 학생 성장 보고서 <small style="font-size:11pt;font-weight:600;color:#475569">교사 상담용</small></h1>
+ return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>대륜고 학생 성장 전략 보고서${who?' · '+esc(who):''}</title><style>${REPORT_CSS}${PRINT_CSS}</style></head><body>
+<div class="rp-bar"><span>대륜고 학생 성장 전략 보고서 · 인쇄 창에서 ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</span><button type="button" onclick="window.print()">인쇄·PDF 저장</button></div>
+<header class="rp-head"><h1>대륜고 학생 성장 전략 보고서 <small style="font-size:11pt;font-weight:600;color:#475569">교사 상담용</small></h1>
 <dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 <p class="rp-notice">학교생활기록부에 담긴 배움과 성장을 정리한 상담 자료입니다. 점수나 합격 가능성을 매긴 것이 아니며, 학생부 원문과 함께 읽습니다. 학생 개인정보가 들어 있으므로 다 쓴 인쇄물은 파쇄합니다.</p></header>
 <main class="rr">${sections.map((sec,i)=>`<section class="rp-section${breaks.has(sec.id)?' rp-break':''}" id="${sec.id}"><h2><span>${i+1}</span>${sec.title}</h2>${sec.html}</section>`).join('')}</main>

@@ -240,7 +240,7 @@ test('report shows ten sections in order, escapes text, and can hide identity',a
  const subject={studentNumber:'10101',studentName:'김합성',grade:2,targetMajor:'환경공학',createdAt:'2026-12-04T01:00:00.000Z',report}
  assert.deepEqual(reportSections(subject).map(s=>s.title),['한 장 요약','역량별 상세','학년별 흐름','과목별 세특','비교과 활동','이수 과목','진학 정보','남은 학기 제안','상담 질문지','원문 대조'])
  const html=buildReportHtml(subject,{showIdentity:true})
- for(const text of ['경북대학교','일반학생전형','환경학·환경공학','현재 기록으로 지원을 검토할 수 있는 대학·학과','남은 학기에 보완하면 지원을 검토할 수 있는 대학·학과','합격 가능성을 뜻하지 않습니다','대륜고 학생 성장 보고서','학교장 추천 인원을 확인합니다.'])assert.ok(html.includes(text),text)
+ for(const text of ['경북대학교','일반학생전형','환경학·환경공학','현재 기록으로 지원을 검토할 수 있는 대학·학과','남은 학기에 보완하면 지원을 검토할 수 있는 대학·학과','합격 가능성을 뜻하지 않습니다','대륜고 학생 성장 전략 보고서','학교장 추천 인원을 확인합니다.'])assert.ok(html.includes(text),text)
  assert.ok(!html.includes('지어낸학과'))
  assert.ok(!html.includes('<script>alert'));assert.ok(html.includes('&lt;script&gt;'))
  assert.ok(!/(?:src|href)=["']?https?:/.test(html),'외부 자원을 부르지 않는다')

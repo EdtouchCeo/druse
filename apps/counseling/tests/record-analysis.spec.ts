@@ -188,7 +188,7 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  const popupPromise=page.waitForEvent('popup')
  await page.getByRole('button',{name:'인쇄·PDF 저장'}).click()
  const popup=await popupPromise
- await expect(popup.getByRole('heading',{name:/대륜고 학생 성장 보고서/})).toBeVisible()
+ await expect(popup.getByRole('heading',{name:/대륜고 학생 성장 전략 보고서/})).toBeVisible()
  await expect(popup.getByText('10101 합성학생')).toBeVisible()
  await writeFile(path.join(OUT,'report.pdf'),await popup.pdf({preferCSSPageSize:true,printBackground:true}))
  await writeFile(path.join(OUT,'report.html'),await popup.content())
