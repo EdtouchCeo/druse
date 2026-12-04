@@ -5,6 +5,17 @@ import {RELAY_URL} from '../src/lib/onlineRecord'
 import {ELEMENTS,BEHAVIORS,splitByPages,planParts,indexSource,checkQuotes,normalizeChunk,normalizeOverview,mergeLevels,synthesize,runAnalysis,isRecordReport,CHUNK_SCHEMA,OVERVIEW_SCHEMA,CHUNK_SYSTEM,type PartOutput} from '../src/lib/recordAnalysis'
 import {RecordStore,toFile,fromFile,currentOwner,fileStem,FILE_FORMAT} from '../src/lib/recordStore'
 import {buildReportHtml,reportSections,unverifiedQuotes} from '../src/lib/recordReport'
+import {ADMISSION_SCHEMA,ADMISSION_SYSTEM,CATALOG_TEXT,UNIVERSITIES,normalizeAdvice} from '../src/lib/admissionAdvice'
+
+// 진학 정보 응답: 목록에 있는 전형 둘, 같은 대학 세 번째(버림), 목록에 없는 전형(버림), 분야가 틀린 항목(버림)
+const ADVICE={interest:'환경 자료를 수학으로 분석하는 데 관심이 이어집니다.',picks:[
+ {university:'knu',route:'knu-general',field:'environment',unit:'지어낸학과',tier:'보완',fit:'하천 수질 측정과 회귀 분석 기록이 환경공학과 맞습니다.',prepare:'화학 과목에서 탐구를 이어 갑니다.',check:'모집단위별 수능최저를 확인합니다.'},
+ {university:'dgist',route:'DGIST-S01',field:'environment',unit:'기초학부',tier:'현재',fit:'자료 분석과 실험 재측정 기록이 있습니다.',prepare:'',check:''},
+ {university:'knu',route:'knu-general',field:'statistics',unit:'',tier:'현재',fit:'회귀식 분석 기록이 있습니다.',prepare:'',check:''},
+ {university:'knu',route:'knu-general',field:'chemistry',unit:'',tier:'현재',fit:'세 번째는 버립니다.',prepare:'',check:''},
+ {university:'knu',route:'없는전형',field:'environment',unit:'',tier:'현재',fit:'x',prepare:'',check:''},
+ {university:'dgist',route:'DGIST-S01',field:'없는분야',unit:'',tier:'현재',fit:'x',prepare:'',check:''},
+],cautions:['학교장 추천 인원을 확인합니다.']}
 
 const SOURCE=[
  '[1쪽]','[인적·학적사항 제외]','2. 출결상황','1학년 결석 0 지각 0',
@@ -36,8 +47,8 @@ test('rubric has ten elements in three competencies and seven behaviours',()=>{
 
 test('schemas use only single string types that the relay accepts',()=>{
  const walk=(n:unknown):void=>{if(!n||typeof n!=='object')return;const o=n as Record<string,unknown>;if('type' in o&&typeof o.properties!=='undefined'||'type' in o&&('items' in o||'enum' in o||'description' in o))assert.ok(typeof o.type==='string'&&['object','array','string','integer','number','boolean'].includes(o.type),JSON.stringify(o.type));for(const v of Object.values(o))walk(v)}
- walk(CHUNK_SCHEMA);walk(OVERVIEW_SCHEMA)
- assert.ok(!/\["integer","null"\]/.test(JSON.stringify([CHUNK_SCHEMA,OVERVIEW_SCHEMA])))
+ walk(CHUNK_SCHEMA);walk(OVERVIEW_SCHEMA);walk(ADMISSION_SCHEMA)
+ assert.ok(!/\["integer","null"\]/.test(JSON.stringify([CHUNK_SCHEMA,OVERVIEW_SCHEMA,ADMISSION_SCHEMA])))
 })
 
 test('splitByPages cuts on page marks without losing text',()=>{
@@ -49,9 +60,9 @@ test('splitByPages cuts on page marks without losing text',()=>{
  assert.deepEqual(splitByPages('짧은 글',100),['짧은 글'])
 })
 
-test('planParts makes one overview and grouped parts; falls back to the whole text',()=>{
- assert.deepEqual(planParts(SOURCE).map(p=>p.id),['overview','subjects','creative','etc'])
- assert.deepEqual(planParts('[1쪽]\n제목이 없는 글이 서른 자를 넘도록 충분히 길게 적혀 있는 학생부 본문입니다.').map(p=>p.id),['overview','whole'])
+test('planParts makes one overview, grouped parts and one admissions part; falls back to the whole text',()=>{
+ assert.deepEqual(planParts(SOURCE).map(p=>p.id),['overview','subjects','creative','etc','admissions'])
+ assert.deepEqual(planParts('[1쪽]\n제목이 없는 글이 서른 자를 넘도록 충분히 길게 적혀 있는 학생부 본문입니다.').map(p=>p.id),['overview','whole','admissions'])
 })
 
 test('checkQuotes verifies quotes and finds their page and section',()=>{
@@ -79,20 +90,22 @@ async function analyze(fail?:string){
   seen.push({url:String(url),init:init!})
   const body=JSON.parse(String(init!.body))
   if(fail&&body.prompt.includes(fail))return reply({},500)
-  return reply({text:JSON.stringify(body.prompt.includes('학교생활기록부 글 전체')?OVERVIEW:chunkFor(body.prompt))})
+  return reply({text:JSON.stringify(body.schema.properties.picks?ADVICE:body.prompt.includes('학교생활기록부 글 전체')?OVERVIEW:chunkFor(body.prompt))})
  }})
  return {seen,...result}
 }
 
 test('every AI request goes to the relay and carries only redacted source text, never analysis results',async()=>{
  const {seen,report}=await analyze()
- assert.equal(seen.length,4)
+ assert.equal(seen.length,5)
  const resultTexts=['자료를 모아 관계를 분석했습니다.','발표를 이끌었습니다.','환경 주제를 수학과 과학으로 이어 탐구했습니다.','회귀식을 고른 이유는 무엇인가요?','후속 탐구']
  for(const call of seen){
   assert.equal(call.url,RELAY_URL)
   const body=JSON.parse(String(call.init.body))
   assert.deepEqual(Object.keys(body).sort(),['label','maxOutputTokens','prompt','schema','systemInstruction','temperature'])
-  assert.ok([CHUNK_SCHEMA,OVERVIEW_SCHEMA].some(s=>JSON.stringify(s)===JSON.stringify(body.schema)))
+  assert.ok([CHUNK_SCHEMA,OVERVIEW_SCHEMA,ADMISSION_SCHEMA].some(s=>JSON.stringify(s)===JSON.stringify(body.schema)))
+  // 대학·전형 목록은 고정된 지시문에만 싣고, 요청 본문에는 넣지 않는다.
+  assert.equal(body.systemInstruction.includes(CATALOG_TEXT),body.systemInstruction===ADMISSION_SYSTEM);assert.ok(!body.prompt.includes('■ knu'))
   const m=/<학생부>\n([\s\S]*)\n<\/학생부>/.exec(body.prompt)
   const sourceLines=new Set(SOURCE.split('\n'))
   assert.ok(m&&m[1]!.split('\n').every(line=>!line||sourceLines.has(line)),'요청 본문은 보낸 글의 줄로만 이루어져야 한다')
@@ -169,12 +182,38 @@ test('browser store keeps analyses per teacher, without source text, and never c
  assert.equal(currentOwner({getItem:()=>null}),'this-browser')
 })
 
-test('report shows nine sections in order, escapes text, and can hide identity',async()=>{
+test('admission advice keeps only catalogued routes and fields, two per university, and listed unit names',async()=>{
+ assert.equal(UNIVERSITIES.length,17)
+ for(const u of UNIVERSITIES)assert.ok(u.routes.length>0&&u.routes.every(r=>r.id&&r.name&&r.selection.length),u.id)
+ assert.ok(!/합격선|경쟁률|\d+명 모집/.test(CATALOG_TEXT))
+ const advice=normalizeAdvice(ADVICE)
+ assert.deepEqual(advice.picks.map(p=>[p.university,p.field,p.tier,p.unit]),[['dgist','environment','now','기초학부'],['knu','statistics','now',''],['knu','environment','effort','']])
+ assert.deepEqual(normalizeAdvice(null),{interest:'',picks:[],cautions:[]})
+ const {report}=await analyze()
+ assert.deepEqual(report.admissions,advice);assert.equal(report.parts.at(-1)!.id,'admissions')
+ const failed=await analyze('■ 없는 문자열')
+ assert.ok(failed.report.admissions)
+ // 진학 정보만 실패해도 나머지 보고서는 나오고, 그 부분만 다시 부를 수 있다.
+ let n=0
+ const partial=await runAnalysis(SOURCE,{},{auth,fetchImpl:async(_u,init)=>{const body=JSON.parse(String(init!.body));if(body.schema.properties.picks)return reply({},500);return reply({text:JSON.stringify(body.prompt.includes('학교생활기록부 글 전체')?OVERVIEW:chunkFor(body.prompt))})}})
+ assert.equal(partial.report.admissions,undefined);assert.deepEqual(partial.report.parts.filter(p=>p.state==='failed').map(p=>p.id),['admissions'])
+ const html=reportSections({studentNumber:'1',studentName:'',grade:2,targetMajor:'',createdAt:'',report:partial.report}).find(s=>s.id==='admissions')!.html
+ assert.ok(html.includes('진학 정보를 만들지 못했습니다'))
+ const again=await runAnalysis(SOURCE,{},{auth,previous:partial.outputs,fetchImpl:async()=>{n++;return reply({text:JSON.stringify(ADVICE)})}})
+ assert.equal(n,1);assert.equal(again.report.admissions!.picks.length,3)
+ // 진학 정보가 생기기 전에 저장한 결과도 그대로 열린다.
+ const {admissions:_,...old}=report
+ assert.ok(isRecordReport(old));assert.ok(isRecordReport(report));assert.ok(!isRecordReport({...report,admissions:{picks:'x'}}))
+})
+
+test('report shows ten sections in order, escapes text, and can hide identity',async()=>{
  const {report}=await analyze()
  report.summary='<script>alert(1)</script> 요약'
  const subject={studentNumber:'10101',studentName:'김합성',grade:2,targetMajor:'환경공학',createdAt:'2026-12-04T01:00:00.000Z',report}
- assert.deepEqual(reportSections(subject).map(s=>s.title),['한 장 요약','역량별 상세','학년별 흐름','과목별 세특','비교과 활동','이수 과목','남은 학기 제안','상담 질문지','원문 대조'])
+ assert.deepEqual(reportSections(subject).map(s=>s.title),['한 장 요약','역량별 상세','학년별 흐름','과목별 세특','비교과 활동','이수 과목','진학 정보','남은 학기 제안','상담 질문지','원문 대조'])
  const html=buildReportHtml(subject,{showIdentity:true})
+ for(const text of ['경북대학교','일반학생전형','환경학·환경공학','현재 기록으로 지원을 검토할 수 있는 대학·학과','남은 학기에 보완하면 지원을 검토할 수 있는 대학·학과','합격 가능성을 나타내지 않습니다','학교장 추천 인원을 확인합니다.'])assert.ok(html.includes(text),text)
+ assert.ok(!html.includes('지어낸학과'))
  assert.ok(!html.includes('<script>alert'));assert.ok(html.includes('&lt;script&gt;'))
  assert.ok(!/(?:src|href)=["']?https?:/.test(html),'외부 자원을 부르지 않는다')
  for(const e of ELEMENTS)assert.ok(html.includes(e.label))

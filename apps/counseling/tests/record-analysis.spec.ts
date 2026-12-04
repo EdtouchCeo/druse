@@ -70,7 +70,11 @@ const OVERVIEW_OUT={
  threads:[{theme:'하천 수질',steps:[{grade:1,where:'동아리활동',what:'세 지점의 수질 측정'},{grade:1,where:'통합사회1',what:'오염 사례와 조례 비교'},{grade:2,where:'화학',what:'응집제와 탁도 실험'},{grade:2,where:'생명과학',what:'지표종과 수질 등급'}]}],
  cautions:[],
 }
-const answer=(prompt:string)=>prompt.includes('학교생활기록부 글 전체')?OVERVIEW_OUT:prompt.includes("'교과 세부능력·성적' 부분")?SUBJECTS_OUT:prompt.includes("'창의적 체험활동' 부분")?CREATIVE_OUT:ETC_OUT
+const ADVICE_OUT={interest:'환경 문제를 자료와 실험으로 설명하려는 관심이 이어집니다.',picks:[
+ {university:'knu',route:'knu-general',field:'environment',unit:'',tier:'현재',fit:'하천 수질 측정과 응집제 실험 기록이 환경공학과 맞습니다.',prepare:'화학 탐구를 3학년 과목에서 이어 갑니다.',check:'모집단위별 수능최저 적용 여부를 확인합니다.'},
+ {university:'dgist',route:'DGIST-S01',field:'environment',unit:'기초학부',tier:'보완',fit:'자료 분석과 실험 재측정 기록이 있습니다.',prepare:'수학·과학 심화 과목의 탐구 기록을 더 쌓습니다.',check:'서류 100% 전형이므로 학생부 기록을 다시 확인합니다.'},
+],cautions:[]}
+const answer=(prompt:string,schema?:{properties?:Record<string,unknown>})=>schema?.properties?.picks?ADVICE_OUT:prompt.includes('학교생활기록부 글 전체')?OVERVIEW_OUT:prompt.includes("'교과 세부능력·성적' 부분")?SUBJECTS_OUT:prompt.includes("'창의적 체험활동' 부분")?CREATIVE_OUT:ETC_OUT
 
 const freshCase=():CounselingCase=>({schema_version:1,id:'cloud-case',revision:1,privacy:'standard',created_at:'2026-09-11',updated_at:'2026-09-11',origin:'teacher',student:{student_id:'assigned-student',student_number:'10101',academic_year:2026,school_stage:'high',grade:2,name:'합성학생'},teacher:{display_name:'합성교사'},current_session_id:'cloud-session',sessions:[{id:'cloud-session',date:'2026-09-11',topic:'질문 정하기',student_question:'',context:'',evidence_notes:'',teacher_opinion:'',actions:[],next_date:'',record:null,analysis:null,review:null,confirmed:null,workflow_version:2,strategy:{...emptyStrategy(),target_major:'환경공학'}} as CounselingCase['sessions'][number]]})
 
@@ -84,7 +88,7 @@ async function setup(page:Page){
    const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST,OPTIONS'}
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors})
    const body=req.postDataJSON();relay.push({headers:req.headers(),body})
-   return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({text:JSON.stringify(answer(String(body.prompt)))})})
+   return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({text:JSON.stringify(answer(String(body.prompt),body.schema))})})
   }
   if(url.hostname!=='counseling.test'){other.push(url.href);return route.abort()}
   if(url.pathname.startsWith('/counseling/vendor/pdfjs/')){
@@ -141,7 +145,7 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  await expect(page.getByRole('navigation',{name:'보고서 차례'})).toBeVisible({timeout:30000})
 
  // AI 요청: 주소·머리글·본문 필드가 정해진 것뿐이고, 본문은 보낸 글의 줄로만 이루어진다.
- expect(api.relay.length).toBe(4)
+ expect(api.relay.length).toBe(5)
  const sentLines=new Set(sent.split('\n').map(l=>l.trim()))
  for(const call of api.relay){
   expect(Object.keys(call.body).sort()).toEqual(['label','maxOutputTokens','prompt','schema','systemInstruction','temperature'])
@@ -159,7 +163,7 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
 
  // 화면: 보고서 순서대로 아홉 절
  const tabs=page.getByRole('navigation',{name:'보고서 차례'}).getByRole('button')
- await expect(tabs).toHaveText(['1한 장 요약','2역량별 상세','3학년별 흐름','4과목별 세특','5비교과 활동','6이수 과목','7남은 학기 제안','8상담 질문지','9원문 대조'])
+ await expect(tabs).toHaveText(['1한 장 요약','2역량별 상세','3학년별 흐름','4과목별 세특','5비교과 활동','6이수 과목','7진학 정보','8남은 학기 제안','9상담 질문지','10원문 대조'])
  await expect(page.getByText('이 브라우저에 보관됨')).toBeVisible()
  await expect(page.getByRole('button',{name:/전략에 넣기/})).toHaveCount(0)
  const report=page.locator('.or-report')
@@ -169,7 +173,8 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  const names=['summary','elements','flow','subjects','activities','courses','plan','questions','verify']
  for(const [i,name] of names.entries()){await tabs.nth(i).click();await page.screenshot({path:path.join(OUT,`2-${i+1}-${name}-desktop.png`),fullPage:true})}
  await tabs.nth(1).click();await expect(report.getByText('3쪽 · 교과학습발달상황').first()).toBeVisible();await expect(report.getByText('원문 대조 필요')).toBeVisible()
- await tabs.nth(8).click();await expect(report.getByText('이 문장은 원문에 없는 문장입니다')).toBeVisible()
+ await tabs.nth(6).click();await expect(report.locator('.rr-pick h4').first()).toContainText('경북대학교');await expect(report.getByText('현재 기록으로 지원을 검토할 수 있는 대학·학과')).toBeVisible()
+ await tabs.nth(9).click();await expect(report.getByText('이 문장은 원문에 없는 문장입니다')).toBeVisible()
 
  // 휴대폰 너비에서도 가로로 넘치지 않는다.
  await page.setViewportSize({width:390,height:844})
@@ -208,7 +213,7 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  await page.getByLabel('학생부 분석 백업 파일').setInputFiles(backupPath)
  await expect(page.getByText('백업 파일을 이 브라우저에 불러왔습니다.')).toBeVisible()
  await expect(page.locator('.or-report').locator('.rr-matrix').getByRole('row',{name:/탐구력/})).toContainText('두드러짐')
- expect(api.relay.length).toBe(4)
+ expect(api.relay.length).toBe(5)
  for(const call of api.server)for(const t of RESULT_TEXTS)expect(call.body,call.path).not.toContain(t)
 })
 

@@ -4,6 +4,7 @@
  * 이 파일은 문자열만 만든다. 네트워크 요청을 하지 않는다.
  */
 import {BEHAVIORS,COMPETENCIES,ELEMENTS,elementOf,isAwardArea,type ElementFinding,type Level,type Quote,type RecordReport} from './recordAnalysis'
+import {ADMISSION_REVIEWED_ON,ADMISSION_YEAR,TIER_LABEL,UNIVERSITIES,fieldLabel,routeOf,universityOf,type AdmissionPick,type Tier} from './admissionAdvice'
 
 export interface ReportSubject {studentNumber:string;studentName:string;grade:number;targetMajor:string;createdAt:string;report:RecordReport}
 export interface ReportOptions {showIdentity:boolean}
@@ -108,6 +109,41 @@ function coursesSection(r:RecordReport,major:string):string{
  </ul><p class="rr-muted">이 표는 학생부에 적힌 과목을 옮긴 것입니다. 대학별 권장과목 충족 여부는 자동으로 판정하지 않습니다.</p></div>`
 }
 
+const lines=(items:string[])=>items.map(esc).join('<br>')
+function pickCard(p:AdmissionPick):string{
+ const u=universityOf(p.university)!,route=routeOf(p.university,p.route)!
+ const rows:[string,string][]=[
+  ['전형 방법',lines(route.selection)],['수능최저',lines(route.csat)],['면접',lines(route.interview)],['지원자격',esc(route.eligibility)],
+  ['모집단위',lines(route.groups)],['과목 안내',lines(u.courses)],
+ ]
+ const notes:[string,string][]=[['기록과 맞는 점',p.fit],['준비할 일',p.prepare],['확인할 요건',p.check]]
+ return `<article class="rr-box rr-pick"><h4>${esc(u.name)}<span class="rr-tag">${esc(route.type)} · ${esc(route.name)}</span></h4>
+  <p class="rr-field"><b>학과·분야</b>${esc(fieldLabel(p.field))}${p.unit?` · ${esc(p.unit)}`:''}</p>
+  <dl class="rr-pickdl">${notes.filter(n=>n[1]).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  <div class="rr-scroll"><table class="rr-table rr-route"><tbody>${rows.filter(row=>row[1]).map(([k,v])=>`<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>
+  <p class="rr-muted">출처: ${ADMISSION_YEAR}학년도 ${esc(u.name)} 대학입학전형 시행계획. 원문은 사용 설명서 ‘진학 정보’의 대학 발표 자료에서 볼 수 있습니다.</p></article>`
+}
+function admissionsSection(r:RecordReport):string{
+ const scope=`<p class="rr-note">${ADMISSION_YEAR}학년도 대학입학전형 시행계획(${ADMISSION_REVIEWED_ON} 확인)을 대조한 ${UNIVERSITIES.length}개 대학의 수시 학생부 위주 일반 전형 가운데, 학생부 기록과 맞는 대학·전형·분야를 AI가 골랐습니다. 표의 전형 방법·수능최저·면접·지원자격은 AI가 쓴 글이 아니라 시행계획을 정리한 자료입니다.</p>`
+ const a=r.admissions
+ if(!a){
+  const failed=r.parts.find(p=>p.id==='admissions'&&p.state==='failed')
+  return scope+empty(failed?'진학 정보를 만들지 못했습니다. ‘이 부분만 다시 분석’으로 다시 시도합니다.':'이 결과는 진학 정보가 추가되기 전에 분석한 것입니다. 학생부 PDF를 다시 분석하면 진학 정보를 볼 수 있습니다.')
+ }
+ const picks=a.picks.filter(p=>routeOf(p.university,p.route))
+ const tier=(t:Tier,none:string)=>{const list=picks.filter(p=>p.tier===t);return `<h3 class="rr-sub rr-tier">${TIER_LABEL[t]}</h3>${list.length?list.map(pickCard).join(''):empty(none)}`}
+ return `${scope}
+ ${a.interest?`<p class="rr-lead"><b>기록에서 읽히는 관심 분야</b> ${esc(a.interest)}</p>`:''}
+ ${picks.length?tier('now','현재 기록만으로 고른 대학·전형이 없습니다.')+tier('effort','보완을 전제로 고른 대학·전형이 없습니다.'):empty('기록과 맞는 대학·전형을 고르지 못했습니다. 학생 정보에 관심 전공을 입력한 뒤 다시 분석해 보세요.')}
+ <div class="rr-box rr-check"><h3>읽을 때 유의할 점</h3><ul class="rr-checklist">
+  <li>합격 가능성을 나타내지 않습니다. 성적 합격선은 반영하지 않았고, 전형 요건과 기록의 맞음새만 견주었습니다. ${ADMISSION_YEAR}학년도는 내신 5등급제가 처음 적용되어 견줄 공식 합격선이 없습니다.</li>
+  <li>‘현재’는 관심 분야와 맞는 과목 이수·탐구 기록이 이미 확인된다는 뜻이고, ‘보완’은 남은 학기에 채울 과목·기록·준비가 있다는 뜻입니다.</li>
+  <li>대상 대학: ${UNIVERSITIES.map(u=>esc(u.name)).join(', ')}. 그 밖의 대학과 농어촌·기회균형 등 지원자격이 따로 있는 전형, 논술·실기·정시는 포함하지 않았습니다.</li>
+  <li>모집단위 개설 여부, 모집인원, 학교장 추천 인원, 최종 요건은 대학이 발표하는 수시 모집요강에서 확인합니다. 시행계획은 모집요강에서 달라질 수 있습니다.</li>
+  ${a.cautions.map(c=>`<li>${esc(c)}</li>`).join('')}
+ </ul></div>`
+}
+
 function planSection(r:RecordReport):string{
  if(!r.suggestions.length)return empty('남은 학기 제안이 없습니다.')
  return `<ul class="rr-plan">${r.suggestions.map(s=>`<li><b>${esc(s.title)}</b>${s.element?`<span class="rr-tag">${elementOf(s.element).label}</span>`:''}<p>${esc(s.how)}</p></li>`).join('')}</ul>`
@@ -147,6 +183,7 @@ export function reportSections(s:ReportSubject):ReportSection[]{
   {id:'subjects',title:'과목별 세특',html:subjectsSection(r)},
   {id:'activities',title:'비교과 활동',html:activitiesSection(r)},
   {id:'courses',title:'이수 과목',html:coursesSection(r,s.targetMajor)},
+  {id:'admissions',title:'진학 정보',html:admissionsSection(r)},
   {id:'plan',title:'남은 학기 제안',html:planSection(r)},
   {id:'questions',title:'상담 질문지',html:questionsSection(r)},
   {id:'verify',title:'원문 대조',html:verifySection(r)},
@@ -228,11 +265,16 @@ export const REPORT_CSS=`
 .rr-boxes li::before{content:"";position:absolute;left:0;top:.35em;width:.95em;height:.95em;border:1.5px solid #475569;border-radius:.15em}
 .rr-line{display:inline-block;min-width:14em;border-bottom:1px solid #475569;height:1.2em;vertical-align:bottom}
 .rr-check{margin-top:.8em}
+.rr-pick{margin:.6em 0}.rr-pick h4{font-size:1.06em;color:#12305f}.rr-pick h4 .rr-tag{margin-left:0;font-weight:600}
+.rr-field b,.rr-lead b{margin-right:.6em;color:#12305f}
+.rr-pickdl{margin:.4em 0}.rr-pickdl div{display:grid;grid-template-columns:7.2em 1fr;gap:.6em;padding:.2em 0;border-top:1px dashed #cbd5e1}.rr-pickdl dt{font-weight:700;color:#12305f}.rr-pickdl dd{margin:0}
+.rr-route{font-size:.9em}.rr-route th{width:6.4em;white-space:nowrap}
+.rr-tier{padding-bottom:.25em;border-bottom:2px solid #12305f}
 .rr-note{color:#334155;margin-bottom:.6em!important}
 .rr-muted{color:#475569;font-size:.92em}
 .rr-empty{color:#475569;padding:.5em 0}
 .rr-swipe{display:none;font-size:.9em;font-weight:700;color:#12305f}
-@media(max-width:760px){.rr-swipe{display:block}.rr-two,.rr-keys{grid-template-columns:1fr}.rr-table{font-size:.92em}.rr-matrix td:last-child{min-width:13em}}
+@media(max-width:760px){.rr-swipe{display:block}.rr-two,.rr-keys,.rr-pickdl div{grid-template-columns:1fr}.rr-pickdl div{gap:0}.rr-table{font-size:.92em}.rr-matrix td:last-child{min-width:13em}}
 `
 
 const PRINT_CSS=`
@@ -273,7 +315,7 @@ export function buildReportHtml(s:ReportSubject,options:ReportOptions={showIdent
 <div class="rp-bar"><span>학생부 분석 종합 보고서 · 인쇄 창에서 ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</span><button type="button" onclick="window.print()">인쇄·PDF 저장</button></div>
 <header class="rp-head"><h1>학생부 분석 종합 보고서 <small style="font-size:11pt;font-weight:600;color:#475569">교사 상담용</small></h1>
 <dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-<p class="rp-notice">서버 AI가 개인정보를 지운 학생부 글을 읽고 만든 자료입니다. 점수나 합격 가능성을 나타내지 않으며, 교사가 원문과 대조한 뒤 상담에 씁니다. 학생 개인정보가 들어 있으므로 다 쓴 인쇄물은 파쇄합니다.</p></header>
+<p class="rp-notice">서버 AI가 개인정보를 지운 학생부 글을 읽고 만든 자료입니다. 점수나 합격 가능성을 나타내지 않으며(진학 정보도 전형 요건과 기록을 견준 것입니다), 교사가 원문과 대조한 뒤 상담에 씁니다. 학생 개인정보가 들어 있으므로 다 쓴 인쇄물은 파쇄합니다.</p></header>
 <main class="rr">${sections.map((sec,i)=>`<section class="rp-section${breaks.has(sec.id)?' rp-break':''}" id="${sec.id}"><h2><span>${i+1}</span>${sec.title}</h2>${sec.html}</section>`).join('')}</main>
 </body></html>`
 }
