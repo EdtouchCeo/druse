@@ -8,6 +8,7 @@
  * - 학생이 낸 다른 자료(기본자료·상담)가 없어도 학생부만으로 아홉 항목을 채운다. 없는 사실은 만들지 않는다.
  */
 import type {Strategy} from './types'
+import {WRITING_STYLE} from './writingStyle'
 
 export interface StrategyDraft {topic:string;strategy:Strategy}
 export const STRATEGY_KEYS=['target_major','target_path','strengths','gaps','subject_plan','inquiry_plan','activity_plan','semester_plan','student_message'] as const satisfies readonly (keyof Strategy)[]
@@ -42,8 +43,11 @@ export const STRATEGY_SYSTEM=`당신은 고등학교 진학 담당 교사가 학
 - 학교생활기록부에 적을 문장을 대신 써 주지 않습니다.
 - 내용이 비었거나 읽히지 않은 항목을 학생의 약점으로 판단하지 않습니다. 그 영역은 확인할 점과 조건부 준비를 씁니다.
 - ○○○, [학교], [가림]처럼 가려진 정보를 추측하지 않고, 학생 이름을 쓰지 않습니다.
-- 교사와 학생이 바로 읽을 수 있는 짧은 존댓말 평서문(~입니다, ~합니다)으로 씁니다. 소제목 아래에는 온전한 문장을 씁니다.
-- 각 항목은 지정된 소제목 형식을 따르고, 문단은 줄바꿈으로 나눕니다. 표와 마크다운 기호(#, *, |)는 쓰지 않습니다.`
+- 소제목 아래에는 온전한 문장을 씁니다. 항목마다 같은 내용을 되풀이하지 않고, 앞 항목에서 쓴 근거가 뒤 항목의 계획으로 이어지게 씁니다.
+- student_message는 학생에게 직접 말하듯 씁니다.
+- 각 항목은 지정된 소제목 형식을 따르고, 문단은 줄바꿈으로 나눕니다. 표와 마크다운 기호(#, *, |)는 쓰지 않습니다.
+
+${WRITING_STYLE}`
 
 const str=(v:unknown)=>typeof v==='string'?v.replace(/\r\n?/g,'\n').trim():''
 const cut=(s:string,n:number)=>s.length<=n?s:s.slice(0,n).trimEnd()

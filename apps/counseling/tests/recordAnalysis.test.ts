@@ -240,12 +240,21 @@ test('report shows ten sections in order, escapes text, and can hide identity',a
  const subject={studentNumber:'10101',studentName:'김합성',grade:2,targetMajor:'환경공학',createdAt:'2026-12-04T01:00:00.000Z',report}
  assert.deepEqual(reportSections(subject).map(s=>s.title),['한 장 요약','역량별 상세','학년별 흐름','과목별 세특','비교과 활동','이수 과목','진학 정보','남은 학기 제안','상담 질문지','원문 대조'])
  const html=buildReportHtml(subject,{showIdentity:true})
- for(const text of ['경북대학교','일반학생전형','환경학·환경공학','현재 기록으로 지원을 검토할 수 있는 대학·학과','남은 학기에 보완하면 지원을 검토할 수 있는 대학·학과','합격 가능성을 나타내지 않습니다','학교장 추천 인원을 확인합니다.'])assert.ok(html.includes(text),text)
+ for(const text of ['경북대학교','일반학생전형','환경학·환경공학','현재 기록으로 지원을 검토할 수 있는 대학·학과','남은 학기에 보완하면 지원을 검토할 수 있는 대학·학과','합격 가능성을 뜻하지 않습니다','대륜고 학생 성장 보고서','학교장 추천 인원을 확인합니다.'])assert.ok(html.includes(text),text)
  assert.ok(!html.includes('지어낸학과'))
  assert.ok(!html.includes('<script>alert'));assert.ok(html.includes('&lt;script&gt;'))
  assert.ok(!/(?:src|href)=["']?https?:/.test(html),'외부 자원을 부르지 않는다')
  for(const e of ELEMENTS)assert.ok(html.includes(e.label))
- assert.ok(html.includes('3쪽 · 교과학습발달상황'));assert.ok(html.includes('원문 대조 필요'))
+ assert.ok(html.includes('3쪽 · 교과학습발달상황'))
+ // 내보내는 보고서에는 작성 도구의 흔적이 없다: AI·서버 같은 낱말, 원문 대조 절, 확인되지 않은 인용문.
+ const body=html.slice(html.indexOf('<body'))
+ for(const word of ['서버','브라우저','원문 대조','원문에 없는 문장입니다','분석하지 못'])assert.ok(!body.includes(word),word)
+ assert.ok(!/(^|[^A-Za-z])AI([^A-Za-z]|$)/.test(body),'AI라는 낱말(KAIST 같은 이름 안의 글자는 제외)')
+ assert.deepEqual(reportSections(subject,'document').map(s=>s.id),['summary','elements','flow','subjects','activities','courses','admissions','plan','questions'])
+ assert.ok(reportSections(subject).find(s=>s.id==='elements')!.html.includes('원문 대조 필요'),'화면에서는 대조할 인용문을 보여 준다')
+ const {admissions:_a,...noAdvice}=report
+ assert.ok(!reportSections({...subject,report:noAdvice},'document').some(s=>s.id==='admissions'))
+ assert.match(html,/@page\{size:A4 portrait/)
  assert.ok(html.includes('10101 김합성'))
  const anonymous=buildReportHtml(subject,{showIdentity:false})
  assert.ok(!anonymous.includes('김합성'));assert.ok(!anonymous.includes('10101'))

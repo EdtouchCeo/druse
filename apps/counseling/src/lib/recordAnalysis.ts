@@ -9,6 +9,7 @@
  */
 import {callRelay,segmentRecord,OnlineRecordError,PAGE_MARK,SECTION_LABELS,type RelayOptions,type SectionKey} from './onlineRecord'
 import {ADMISSION_SCHEMA,ADMISSION_SYSTEM,isAdmissionAdvice,normalizeAdvice,type AdmissionAdvice} from './admissionAdvice'
+import {WRITING_STYLE} from './writingStyle'
 import {STRATEGY_SCHEMA,STRATEGY_SYSTEM,isStrategyDraft,normalizeStrategyDraft,type StrategyDraft} from './strategyDraft'
 
 export type Level='두드러짐'|'양호'|'보완 필요'|'근거 부족'
@@ -152,15 +153,15 @@ const grade={type:'integer',description:'기록된 학년(1~3). 알 수 없으�
 const obj=(properties:Record<string,unknown>)=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties})
 const list=(properties:Record<string,unknown>)=>({type:'array',items:obj(properties)})
 export const CHUNK_SCHEMA=obj({
- elements:list({id:{type:'string',enum:ELEMENT_IDS},level:{type:'string',enum:LEVELS},comment:{type:'string',description:'이 부분의 기록에서 확인되는 사실과 그에 대한 해석 2~3문장'},evidence:quotes,question:{type:'string',description:'상담에서 학생에게 확인할 질문 한 문장'}}),
- subjects:list({subject:{type:'string'},grade,topic:{type:'string',description:'이 과목에서 다룬 탐구·활동 주제. 없으면 빈 문자열'},summary:{type:'string',description:'세부능력 및 특기사항에서 드러난 배움을 2문장으로'},behaviors:{type:'array',items:{type:'string',enum:[...BEHAVIORS]}},evidence:quotes,thin:{type:'boolean',description:'수업 내용만 나열되어 학생의 구체적인 행동이 드러나지 않으면 true'}}),
+ elements:list({id:{type:'string',enum:ELEMENT_IDS},level:{type:'string',enum:LEVELS},comment:{type:'string',description:'2~3문장. 첫 문장은 학년·과목(활동)과 학생이 실제로 한 일, 이어지는 문장은 그것이 이 요소에서 뜻하는 바. 요소 이름을 되풀이하지 않는다'},evidence:quotes,question:{type:'string',description:'상담에서 학생에게 물을 질문 한 문장. 기록에 나온 구체적인 장면을 짚어 묻고, 예·아니오로 끝나지 않게 한다'}}),
+ subjects:list({subject:{type:'string'},grade,topic:{type:'string',description:'이 과목에서 다룬 탐구·활동 주제. 없으면 빈 문자열'},summary:{type:'string',description:'세부능력 및 특기사항에 적힌 학생의 활동과 거기서 배운 점을 2문장으로. 수업 내용 소개가 아니라 학생이 한 일을 쓴다'},behaviors:{type:'array',items:{type:'string',enum:[...BEHAVIORS]}},evidence:quotes,thin:{type:'boolean',description:'수업 내용만 나열되어 학생의 구체적인 행동이 드러나지 않으면 true'}}),
  activities:list({area:{type:'string',description:'자율·자치활동, 동아리활동, 진로활동, 봉사활동, 행동특성 및 종합의견, 독서활동, 출결상황 등 원문의 항목 이름. 수상경력은 넣지 않는다'},grade,topic:{type:'string'},role:{type:'string',description:'학생이 맡은 역할. 드러나지 않으면 빈 문자열'},summary:{type:'string'},evidence:quotes}),
  courses:list({subject:{type:'string'},grade}),
- suggestions:list({title:{type:'string'},how:{type:'string',description:'남은 학기에 학교 안에서 할 수 있는 구체적인 방법'},element:{type:'string',enum:[...ELEMENT_IDS,'']}}),
+ suggestions:list({title:{type:'string'},how:{type:'string',description:'남은 학기에 학교 안에서 할 수 있는 일 1~2문장. 어느 과목이나 활동에서 무엇을 해 볼지 적는다'},element:{type:'string',enum:[...ELEMENT_IDS,'']}}),
  cautions:{type:'array',items:{type:'string'}},
 })
 export const OVERVIEW_SCHEMA=obj({
- summary:{type:'string',description:'학생의 배움 흐름 요약 4~5문장'},
+ summary:{type:'string',description:'4~5문장. 이 학생이 무엇에 관심을 두고 어떻게 배워 왔는지를 학년 순서로 이어 쓴다. 마지막 문장은 상담에서 먼저 살필 점'},
  flows:list({grade:{type:'integer'},focus:{type:'string',description:'그 학년에 두드러진 관심 주제와 배움'},change:{type:'string',description:'앞 학년과 견주어 달라진 점. 1학년은 출발점'}}),
  threads:list({theme:{type:'string',description:'여러 과목·활동에 걸쳐 이어진 주제'},steps:list({grade,where:{type:'string',description:'과목이나 활동 이름'},what:{type:'string'}})}),
  cautions:{type:'array',items:{type:'string'}},
@@ -172,7 +173,8 @@ const RULES=`규칙:
 - 내용이 비었거나 읽히지 않은 항목을 학생의 약점으로 판단하지 않습니다.
 - 점수, 등급 컷, 대학별 합격 가능성을 추정하지 않습니다.
 - ○○○, [학교], [가림]처럼 가려진 정보를 추측하지 않습니다.
-- 교사가 바로 읽을 수 있는 짧은 존댓말 평서문(~입니다, ~합니다)으로 씁니다. 조사를 빼고 명사만 늘어놓지 않습니다.`
+
+${WRITING_STYLE}`
 export const CHUNK_SYSTEM=`당신은 고등학교 진학 담당 교사의 상담 준비를 돕는 학생부종합전형 분석가입니다.
 교사가 준 학교생활기록부 글의 한 부분(개인정보는 미리 지움)을 읽고 평가 요소별 근거를 찾습니다.
 
@@ -254,14 +256,14 @@ export function synthesize(outputs:PartOutput[]):RecordReport{
   const found=chunks.flatMap(o=>o.chunk!.elements.filter(e=>e.id===def.id).map(e=>({...e,source:o.part.label})))
   return {
    id:def.id,level:mergeLevels(found.map(f=>f.level)),
-   comments:found.filter(f=>f.comment).map(f=>({source:f.source,text:f.comment})),
+   comments:uniqueBy(found.filter(f=>f.comment).map(f=>({source:f.source,text:f.comment})),c=>c.text),
    evidence:verifiedFirst(uniqueBy(found.flatMap(f=>f.evidence),q=>q.text)).slice(0,6),
    questions:uniqueBy(found.map(f=>f.question).filter(Boolean),q=>q).slice(0,3),
   }
  })
  const competencies=Object.fromEntries(COMPETENCIES.map(c=>[c.id,mergeLevels(elements.filter(e=>elementOf(e.id).competency===c.id).map(e=>e.level))])) as Record<CompetencyId,Level>
  const subjects=sortByGrade(uniqueBy(chunks.flatMap(o=>o.chunk!.subjects),s=>`${s.grade}|${s.subject}`))
- const activities=sortByGrade(chunks.flatMap(o=>o.chunk!.activities))
+ const activities=sortByGrade(uniqueBy(chunks.flatMap(o=>o.chunk!.activities),a=>`${a.grade}|${a.area}|${a.topic}|${a.summary}`))
  const courses=sortByGrade(uniqueBy([...chunks.flatMap(o=>o.chunk!.courses),...subjects.map(s=>({subject:s.subject,grade:s.grade}))],c=>`${c.grade}|${c.subject.replace(/\s/g,'')}`))
  const suggestions=uniqueBy(chunks.flatMap(o=>o.chunk!.suggestions),s=>s.title).slice(0,8)
 
@@ -269,13 +271,13 @@ export function synthesize(outputs:PartOutput[]):RecordReport{
  const evidenceCount=(e:ElementFinding)=>e.evidence.filter(q=>q.verified).length
  const priorities:Priority[]=[]
  for(const e of elements.filter(e=>e.level==='보완 필요').sort((a,b)=>evidenceCount(b)-evidenceCount(a)))
-  priorities.push({kind:'gap',title:`${elementOf(e.id).label} 보완`,why:e.comments[0]?.text||'기록에서 보완할 점이 확인됩니다.',question:e.questions[0]||elementOf(e.id).ask,element:e.id})
+  priorities.push({kind:'gap',title:elementOf(e.id).label,why:e.comments[0]?.text||'기록에서 보완할 점이 확인됩니다.',question:e.questions[0]||elementOf(e.id).ask,element:e.id})
  for(const e of elements.filter(e=>e.level==='근거 부족'))
-  priorities.push({kind:'check',title:`${elementOf(e.id).label} 확인`,why:'학생부에서 판단할 근거를 찾지 못했습니다. 약점으로 보지 않고 학생에게 직접 확인합니다.',question:e.questions[0]||elementOf(e.id).ask,element:e.id})
+  priorities.push({kind:'check',title:elementOf(e.id).label,why:'학생부에서 판단할 근거를 찾지 못했습니다. 약점으로 보지 않고 학생에게 직접 확인합니다.',question:e.questions[0]||elementOf(e.id).ask,element:e.id})
  const thin=subjects.filter(s=>s.thin)
  if(thin.length)priorities.push({kind:'thin',title:'학생의 행동이 드러나지 않은 과목',why:`${thin.slice(0,6).map(s=>`${s.grade?s.grade+'학년 ':''}${s.subject}`).join(', ')}의 기록은 수업 내용 위주입니다. 실제로 한 활동을 확인합니다.`,question:'이 과목들에서 직접 조사하거나 발표한 내용이 있다면 무엇이었나요?',element:''})
  for(const e of elements.filter(e=>e.level==='두드러짐').sort((a,b)=>evidenceCount(b)-evidenceCount(a)))
-  priorities.push({kind:'strength',title:`${elementOf(e.id).label} 이어 가기`,why:e.comments[0]?.text||'기록에서 강점이 여러 번 확인됩니다.',question:e.questions[0]||'이 강점을 남은 학기에 어떤 과목이나 활동으로 이어 가고 싶나요?',element:e.id})
+  priorities.push({kind:'strength',title:elementOf(e.id).label,why:e.comments[0]?.text||'기록에서 강점이 여러 번 확인됩니다.',question:e.questions[0]||'이 강점을 남은 학기에 어떤 과목이나 활동으로 이어 가고 싶나요?',element:e.id})
 
  const unverified=elements.filter(e=>e.evidence.length&&!e.evidence.some(q=>q.verified))
  const cautions=uniqueBy([

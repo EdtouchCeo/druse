@@ -9,6 +9,7 @@
  */
 import brief from '../data/admission-brief.json'
 import taxonomy from '../data/private-strategy-taxonomy.json'
+import {WRITING_STYLE} from './writingStyle'
 
 export interface BriefRoute {id:string;type:string;name:string;groups:string[];selection:string[];csat:string[];interview:string[];eligibility:string}
 export interface BriefUniversity {id:string;name:string;reviewed_on:string;source_url:string;courses:string[];routes:BriefRoute[]}
@@ -70,8 +71,10 @@ ${FIELD_IDS.map(id=>`- ${id}: ${fieldLabel(id)}`).join('\n')}
 - picks는 4~${MAX_PICKS}개, 한 대학은 2개까지 고릅니다. 현재와 보완을 모두 살피되, 해당하는 것이 없으면 억지로 채우지 않습니다.
 - 3학년처럼 남은 학기가 적으면 prepare에 지금 할 수 있는 일(면접 준비, 기록 확인 등)을 씁니다.
 - fit에는 원문에 적힌 과목·활동만 근거로 씁니다. 원문에 없는 활동·성적을 만들지 않고, ○○○, [학교], [가림]처럼 가려진 정보를 추측하지 않습니다.
-- 교사가 바로 읽을 수 있는 짧은 존댓말 평서문(~입니다, ~합니다)으로 씁니다.
 - cautions에는 교사가 대학 모집요강에서 직접 확인해야 할 점을 0~3개 씁니다.
+- fit·prepare·check는 대학마다 같은 문장을 되풀이하지 않고, 그 대학·전형에 해당하는 내용으로 씁니다.
+
+${WRITING_STYLE}
 
 대학·전형 목록(■ 대학 id | 대학 이름 | 과목 안내, 그 아래 줄은 - 전형 id | 유형 | 전형 이름 | 모집단위 | 전형 | 수능최저 | 면접 | 자격)
 ${CATALOG_TEXT}`
