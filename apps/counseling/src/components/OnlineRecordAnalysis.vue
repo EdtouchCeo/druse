@@ -1,93 +1,156 @@
 <script setup lang="ts">
-import {computed,ref,shallowRef,watch} from 'vue'
-import {AlertCircle,Check,ClipboardCheck,Download,FileText,LoaderCircle,Printer,RotateCcw,ShieldCheck,Sparkles,Upload,X} from 'lucide-vue-next'
-import {analyzeRecord,analysisAsText,extractPdf,OnlineRecordError,prepareForAi,type ExtractedRecord,type PreparedText,type RecordAnalysis,type Level} from '../lib/onlineRecord'
+import {computed,onMounted,ref,shallowRef,watch} from 'vue'
+import {AlertCircle,Download,EyeOff,FileDown,FileText,FolderOpen,LoaderCircle,Printer,RotateCcw,ShieldCheck,Sparkles,Trash2,Upload,X} from 'lucide-vue-next'
+import {extractPdf,findLeaks,OnlineRecordError,prepareForAi,type ExtractedRecord,type PreparedText} from '../lib/onlineRecord'
+import {planParts,runAnalysis,type PartOutput} from '../lib/recordAnalysis'
+import {currentOwner,fileStem,fromFile,RecordStore,RecordStoreError,toFile,type StoredAnalysis} from '../lib/recordStore'
+import {buildReportHtml,REPORT_CSS,reportSections} from '../lib/recordReport'
 import explorer from '../assets/daeryuni/pose_explore.webp'
 import maker from '../assets/daeryuni/pose_maker.webp'
-import sparkle from '../assets/daeryuni/face_sparkle.webp'
-import thinking from '../assets/daeryuni/face_thinking.webp'
 
 const props=defineProps<{caseId:string;studentNumber:string;studentName:string;grade:number;targetMajor:string;locked:boolean}>()
-const emit=defineEmits<{apply:[value:{strengths:string;gaps:string}]}>()
 
 type Stage='pick'|'reading'|'ready'|'running'|'done'
-interface Saved {stage:Stage;fileName:string;extracted:ExtractedRecord|null;prepared:PreparedText|null;result:RecordAnalysis|null;finishedAt:string}
-// 결과는 이 탭을 닫을 때까지만 둔다. 온라인 기록·브라우저 저장소에 남기지 않는다.
-const memory=(globalThis as {__drRecordMemory?:Map<string,Saved>}).__drRecordMemory??=new Map<string,Saved>()
+// 다시 시도할 때 쓰는 보낸 글과 부분 결과. 이 탭을 닫을 때까지만 메모리에 둔다. 보관함·서버에 저장하지 않는다.
+interface Working {analysisId:string;text:string;outputs:PartOutput[]}
+const working=(globalThis as {__drRecordWorking?:Map<string,Working>}).__drRecordWorking??=new Map<string,Working>()
 
-const stage=ref<Stage>('pick'),fileName=ref(''),error=ref(''),progress=ref(''),password=ref(''),needPassword=ref(false),agreed=ref(false),dragging=ref(0),applied=ref(false)
-const extracted=shallowRef<ExtractedRecord|null>(null),prepared=shallowRef<PreparedText|null>(null),result=shallowRef<RecordAnalysis|null>(null),finishedAt=ref('')
-const fileInput=ref<HTMLInputElement|null>(null),pending=shallowRef<File|null>(null)
+const stage=ref<Stage>('pick'),fileName=ref(''),error=ref(''),notice=ref(''),progress=ref(''),password=ref(''),needPassword=ref(false),agreed=ref(false),dragging=ref(0)
+const extracted=shallowRef<ExtractedRecord|null>(null),prepared=shallowRef<PreparedText|null>(null)
+const extraWords=ref<string[]>([]),maskInput=ref('')
+const saved=shallowRef<StoredAnalysis[]>([]),current=shallowRef<StoredAnalysis|null>(null),totalSaved=ref(0)
+const activeSection=ref('summary'),showIdentity=ref(true),kept=ref(true),confirming=ref<''|'one'|'all'>('')
+const fileInput=ref<HTMLInputElement|null>(null),importInput=ref<HTMLInputElement|null>(null),previewBox=ref<HTMLElement|null>(null),pending=shallowRef<File|null>(null)
 let controller:AbortController|null=null
+const store=()=>new RecordStore(currentOwner())
+const known=computed(()=>({name:props.studentName,studentNumber:props.studentNumber,extra:extraWords.value}))
 
-function restore(){
- const saved=memory.get(props.caseId)
- stage.value=saved?.stage==='running'||saved?.stage==='reading'?'pick':saved?.stage||'pick'
- fileName.value=saved?.fileName||'';extracted.value=saved?.extracted||null;prepared.value=saved?.prepared||null;result.value=saved?.result||null;finishedAt.value=saved?.finishedAt||''
- error.value='';agreed.value=false;applied.value=false;needPassword.value=false;password.value=''
+onMounted(()=>{
+ if(document.getElementById('rr-style'))return
+ const style=document.createElement('style');style.id='rr-style';style.textContent=REPORT_CSS;document.head.appendChild(style)
+})
+
+async function refresh(select?:string){
+ try{
+  const all=await store().list()
+  totalSaved.value=all.length
+  saved.value=all.filter(a=>a.caseId===props.caseId||(!!props.studentNumber&&a.studentNumber===props.studentNumber))
+ }catch{saved.value=[];totalSaved.value=0}
+ const next=saved.value.find(a=>a.id===select)||saved.value[0]||null
+ if(next){current.value=next;kept.value=true;stage.value='done'}
 }
-function remember(){memory.set(props.caseId,{stage:stage.value,fileName:fileName.value,extracted:extracted.value,prepared:prepared.value,result:result.value,finishedAt:finishedAt.value})}
-watch(()=>props.caseId,()=>{controller?.abort();restore()},{immediate:true})
+function clearInput(){extracted.value=null;prepared.value=null;extraWords.value=[];maskInput.value='';agreed.value=false;needPassword.value=false;password.value='';pending.value=null;fileName.value=''}
+watch(()=>props.caseId,async()=>{
+ controller?.abort();clearInput();error.value='';notice.value='';confirming.value='';current.value=null;stage.value='pick';activeSection.value='summary'
+ await refresh()
+},{immediate:true})
 
-const levelClass=(level:Level)=>({'두드러짐':'strong','양호':'good','보완 필요':'gap','근거 부족':'none'})[level]
-const competencyRows=computed(()=>result.value?[
- {key:'academic',label:'학업역량',hint:'학업 성취·태도·탐구력',value:result.value.competencies.academic},
- {key:'career',label:'진로역량',hint:'교과 이수 노력·진로 탐색',value:result.value.competencies.career},
- {key:'community',label:'공동체역량',hint:'협업·나눔·성실·리더십',value:result.value.competencies.community},
-]:[])
 const removedText=computed(()=>prepared.value?.removed.map(r=>`${r.label} ${r.count}곳`)||[])
-const previewText=computed(()=>prepared.value?prepared.value.text.slice(0,2400):'')
+const leaks=computed(()=>prepared.value?findLeaks(prepared.value.text,known.value):[])
+const partPlan=computed(()=>prepared.value?planParts(prepared.value.text):[])
+const sections=computed(()=>current.value?reportSections(current.value):[])
+const sectionHtml=computed(()=>sections.value.find(s=>s.id===activeSection.value)?.html||'')
+const failedParts=computed(()=>current.value?.report.parts.filter(p=>p.state==='failed')||[])
+const canRetry=computed(()=>!!current.value&&failedParts.value.length>0&&working.get(props.caseId)?.analysisId===current.value.id)
+const createdText=(iso:string)=>new Date(iso).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})
 
+function prepare(){if(extracted.value)prepared.value=prepareForAi(extracted.value.pages,known.value);agreed.value=false}
 async function readFile(file:File){
  if(props.locked)return
- error.value='';pending.value=file;fileName.value=file.name;stage.value='reading';progress.value='PDF 글자를 읽는 중'
+ error.value='';notice.value='';pending.value=file;fileName.value=file.name;stage.value='reading';progress.value='PDF 글자를 읽는 중'
  try{
   extracted.value=await extractPdf(file,password.value,(done,total)=>{progress.value=`PDF 글자를 읽는 중 · ${done}/${total}쪽`})
-  prepared.value=prepareForAi(extracted.value.pages,{name:props.studentName,studentNumber:props.studentNumber})
-  needPassword.value=false;stage.value='ready';result.value=null;agreed.value=false
+  extraWords.value=[];prepare();needPassword.value=false;stage.value='ready'
  }catch(e){
   const err=e instanceof OnlineRecordError?e:new OnlineRecordError('UNKNOWN','PDF를 읽지 못했습니다.')
   needPassword.value=err.code==='PASSWORD';error.value=err.message;stage.value='pick'
- }finally{remember()}
+ }
 }
 function choose(event:Event){const input=event.target as HTMLInputElement;const file=input.files?.[0];input.value='';if(file)void readFile(file)}
 function drop(event:DragEvent){event.preventDefault();dragging.value=0;const file=event.dataTransfer?.files?.[0];if(file)void readFile(file)}
 function retryPassword(){if(pending.value)void readFile(pending.value)}
 
-async function run(){
- if(!prepared.value||!agreed.value||props.locked)return
- error.value='';stage.value='running';controller=new AbortController()
- const started=Date.now();progress.value='개인정보를 지운 학생부 글을 서버 AI로 보냈습니다'
- const timer=setInterval(()=>{const s=Math.round((Date.now()-started)/1000);progress.value=s<20?'학업·진로·공동체 역량의 근거를 찾는 중':s<60?'강점과 보완점을 정리하는 중':'거의 끝났습니다. 학생부가 길면 2~3분 걸립니다'},4000)
- try{
-  result.value=await analyzeRecord(prepared.value.text,{grade:props.grade,targetMajor:props.targetMajor},{signal:controller.signal})
-  finishedAt.value=new Date().toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'});stage.value='done';applied.value=false
- }catch(e){
-  error.value=e instanceof OnlineRecordError?e.message:'분석을 마치지 못했습니다. 다시 시도해 주세요.';stage.value='ready'
- }finally{clearInterval(timer);controller=null;remember()}
+function addMask(word:string){
+ const w=word.replace(/\s+/g,' ').trim()
+ if(w.length<2){error.value='가릴 낱말은 두 글자 이상이어야 합니다.';return}
+ if(w.length>30){error.value='한 번에 30자까지만 가릴 수 있습니다. 이름이나 기관 이름처럼 짧은 낱말을 골라 주세요.';return}
+ error.value=''
+ if(!extraWords.value.includes(w))extraWords.value=[...extraWords.value,w]
+ maskInput.value='';prepare()
 }
-function cancel(){controller?.abort()}
-function reset(){memory.delete(props.caseId);restore()}
-function applyToStrategy(){if(!result.value)return;emit('apply',analysisAsText(result.value));applied.value=true}
+function maskSelection(){
+ const sel=window.getSelection(),text=sel?.toString()||''
+ if(!text.trim()||!previewBox.value||!sel?.anchorNode||!previewBox.value.contains(sel.anchorNode)){error.value='미리보기에서 가릴 글자를 마우스로 고른 뒤 눌러 주세요.';return}
+ addMask(text);sel.removeAllRanges()
+}
+function removeMask(word:string){extraWords.value=extraWords.value.filter(w=>w!==word);prepare()}
 
-const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!)
+async function analyze(text:string,previous?:Working){
+ error.value='';notice.value='';stage.value='running';controller=new AbortController();progress.value='개인정보를 지운 학생부 글을 서버 AI로 보냈습니다'
+ try{
+  const {report,outputs}=await runAnalysis(text,{grade:props.grade,targetMajor:props.targetMajor},{signal:controller.signal,previous:previous?.outputs,onProgress:(done,total,label)=>{progress.value=`${total}부분 가운데 ${done}부분을 마쳤습니다 · ${label}`}})
+  const base={caseId:props.caseId,studentNumber:props.studentNumber,studentName:props.studentName,grade:props.grade,targetMajor:props.targetMajor,fileName:fileName.value,report}
+  const prior=previous?saved.value.find(a=>a.id===previous.analysisId):undefined
+  let item:StoredAnalysis
+  try{item=await store().put(prior?{...base,id:prior.id,createdAt:prior.createdAt,fileName:prior.fileName}:base);kept.value=true}
+  catch(e){
+   // 보관함을 쓸 수 없어도 결과는 화면에 보여 주고 파일로 내려받게 한다.
+   item={...base,id:prior?.id||crypto.randomUUID(),owner:currentOwner(),createdAt:prior?.createdAt||new Date().toISOString()};kept.value=false
+   notice.value=e instanceof RecordStoreError?e.message:'이 브라우저에 보관하지 못했습니다. 파일로 내려받아 주세요.'
+  }
+  working.set(props.caseId,{analysisId:item.id,text,outputs})
+  current.value=item;activeSection.value='summary';stage.value='done'
+  if(kept.value)await refresh(item.id)
+  clearInput()
+ }catch(e){
+  error.value=e instanceof OnlineRecordError?e.message:'분석을 마치지 못했습니다. 다시 시도해 주세요.'
+  stage.value=previous?'done':'ready'
+ }finally{controller=null}
+}
+function run(){if(prepared.value&&agreed.value&&!leaks.value.length&&!props.locked)void analyze(prepared.value.text)}
+function retryFailed(){const w=working.get(props.caseId);if(w&&canRetry.value)void analyze(w.text,w)}
+function cancel(){controller?.abort()}
+function startNew(){clearInput();error.value='';notice.value='';confirming.value='';stage.value='pick'}
+function backToResult(){if(current.value){clearInput();stage.value='done'}}
+function pick(id:string){const found=saved.value.find(a=>a.id===id);if(found){current.value=found;activeSection.value='summary';confirming.value=''}}
+
+function download(name:string,content:string,type:string){
+ const url=URL.createObjectURL(new Blob([content],{type}))
+ const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+const reportHtml=()=>buildReportHtml(current.value!,{showIdentity:showIdentity.value})
 function printReport(){
- const a=result.value;if(!a)return
- const quotes=(q:{text:string;verified?:boolean}[])=>q.length?`<ul class="q">${q.map(x=>`<li>“${esc(x.text)}”${x.verified?'':' <em>(원문 대조 필요)</em>'}</li>`).join('')}</ul>`:''
- const comp=competencyRows.value.map(r=>`<section class="c"><h3>${r.label} <span>${esc(r.value.level)}</span></h3><p>${esc(r.value.comment)}</p>${quotes(r.value.evidence)}</section>`).join('')
- const html=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>학생부 분석 · ${esc(props.studentNumber)}</title><style>
- body{font-family:'Malgun Gothic',sans-serif;color:#0f172a;margin:32px;line-height:1.75;word-break:keep-all}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;color:#1e3a6b;border-bottom:2px solid #1e3a6b;padding-bottom:4px;margin:26px 0 10px}h3{font-size:15px;margin:12px 0 4px}h3 span{font-size:12px;border:1px solid #94a3b8;border-radius:10px;padding:1px 8px;margin-left:6px}.meta{color:#475569;font-size:13px}.q{color:#334155;font-size:13px}.q em{color:#b45309}.c{break-inside:avoid}li{margin:3px 0}p{margin:4px 0}@page{size:A4;margin:16mm}@media print{body{margin:0}}
- </style></head><body><h1>학생부 분석 자료 (교사용)</h1><p class="meta">${esc(props.studentNumber)} ${esc(props.studentName||'')} · 분석 ${esc(finishedAt.value)} · 서버 AI 분석 결과이므로 원문과 대조한 뒤 사용합니다.</p>
- <h2>요약</h2><p>${esc(a.summary)}</p><h2>역량별 진단</h2>${comp}
- <h2>강점</h2>${a.strengths.map(s=>`<h3>${esc(s.title)}</h3><p>${esc(s.detail)}</p>${quotes(s.evidence)}`).join('')}
- <h2>보완점과 방법</h2>${a.improvements.map(s=>`<h3>${esc(s.title)}</h3><p>${esc(s.detail)}</p><p><b>방법</b> ${esc(s.action)}</p>`).join('')}
- <h2>항목별 해석</h2>${a.areas.map(s=>`<h3>${esc(s.name)}</h3><p>${esc(s.finding)}</p>${quotes(s.evidence)}`).join('')}
- <h2>활동 제안</h2><ul>${a.suggestions.map(s=>`<li><b>${esc(s.title)}</b> ${esc(s.how)}</li>`).join('')}</ul>
- <h2>상담·면접 질문</h2><ol>${a.questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ol>
- ${a.cautions.length?`<h2>원문과 대조할 점</h2><ul>${a.cautions.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`:''}
- <script>window.onload=function(){window.print()}<\/script></body></html>`
- const w=window.open('','_blank');if(!w){error.value='팝업이 막혀 인쇄 창을 열지 못했습니다. 팝업을 허용한 뒤 다시 눌러 주세요.';return}
- w.document.open();w.document.write(html);w.document.close()
+ if(!current.value)return
+ const w=window.open('','_blank')
+ if(!w){error.value='팝업이 막혀 보고서 창을 열지 못했습니다. 팝업을 허용하거나 ‘보고서 파일 저장’을 눌러 주세요.';return}
+ w.document.open();w.document.write(reportHtml());w.document.close()
+ w.focus();setTimeout(()=>w.print(),400)
+}
+function saveReportFile(){if(current.value)download(fileStem(current.value)+'_보고서.html',reportHtml(),'text/html;charset=utf-8')}
+function saveBackup(){if(current.value)download(fileStem(current.value)+'_백업.json',JSON.stringify(toFile(current.value),null,1),'application/json')}
+async function importBackup(event:Event){
+ const input=event.target as HTMLInputElement;const file=input.files?.[0];input.value='';if(!file)return
+ error.value='';notice.value=''
+ try{
+  if(file.size>5*1024*1024)throw new RecordStoreError('파일이 너무 큽니다. 이 화면에서 내려받은 백업(.json) 파일을 골라 주세요.')
+  const a=fromFile(await file.text())
+  if(props.studentNumber&&a.studentNumber!==props.studentNumber)throw new RecordStoreError(`이 파일은 학번 ${a.studentNumber} 학생의 분석입니다. 그 학생을 고른 뒤 불러와 주세요.`)
+  const item=await store().put({...a,caseId:props.caseId})
+  await refresh(item.id);activeSection.value='summary';notice.value='백업 파일을 이 브라우저에 불러왔습니다.'
+ }catch(e){error.value=e instanceof RecordStoreError?e.message:'백업 파일을 불러오지 못했습니다.'}
+}
+async function removeCurrent(){
+ const target=current.value;if(!target)return
+ confirming.value=''
+ try{await store().remove(target.id)}catch{/* 보관되지 않은 결과는 화면에서만 지운다 */}
+ if(working.get(props.caseId)?.analysisId===target.id)working.delete(props.caseId)
+ current.value=null;stage.value='pick';await refresh();notice.value='이 브라우저에서 분석을 삭제했습니다.'
+}
+async function removeAll(){
+ confirming.value=''
+ try{const n=await store().clear();working.clear();current.value=null;stage.value='pick';await refresh();notice.value=`이 브라우저에 보관된 분석 ${n}건을 모두 삭제했습니다.`}
+ catch(e){error.value=e instanceof RecordStoreError?e.message:'삭제하지 못했습니다.'}
 }
 </script>
 
@@ -96,18 +159,19 @@ function printReport(){
  <header class="or-hero">
   <img :src="explorer" alt="" width="84" height="126" class="or-hero-img">
   <div>
-   <span class="or-eyebrow">서버 AI 분석</span>
+   <span class="or-eyebrow">서버 AI 분석 · 결과는 이 브라우저에만 보관</span>
    <h2 id="online-record-title">학생부 PDF 분석</h2>
-   <p>학생부 PDF를 올리면 학업·진로·공동체 역량을 원문 근거와 함께 정리합니다.</p>
+   <p>평가 요소 10개를 원문 근거와 함께 살피고, 상담에 쓸 종합 보고서를 만듭니다.</p>
   </div>
   <ol class="or-steps" aria-label="분석 순서">
    <li :class="{on:stage==='pick'||stage==='reading',done:['ready','running','done'].includes(stage)}"><span>1</span>PDF 선택</li>
-   <li :class="{on:stage==='ready',done:['running','done'].includes(stage)}"><span>2</span>보낼 내용 확인</li>
-   <li :class="{on:stage==='running'||stage==='done'}"><span>3</span>분석 결과</li>
+   <li :class="{on:stage==='ready',done:['running','done'].includes(stage)}"><span>2</span>보낼 글 확인</li>
+   <li :class="{on:stage==='running'||stage==='done'}"><span>3</span>종합 보고서</li>
   </ol>
  </header>
 
  <div v-if="error" class="or-alert" role="alert"><AlertCircle :size="19"/><span>{{error}}</span><button class="icon-button" aria-label="오류 안내 닫기" @click="error=''"><X :size="16"/></button></div>
+ <div v-if="notice" class="or-notice" role="status"><ShieldCheck :size="19"/><span>{{notice}}</span><button class="icon-button" aria-label="안내 닫기" @click="notice=''"><X :size="16"/></button></div>
 
  <!-- 1. PDF 선택 -->
  <div v-if="stage==='pick'||stage==='reading'" class="or-drop" :class="{active:dragging>0}" @dragenter.prevent="dragging++" @dragover.prevent @dragleave="dragging=Math.max(0,dragging-1)" @drop="drop">
@@ -116,25 +180,44 @@ function printReport(){
    <Upload :size="30"/>
    <strong>{{dragging?'여기에 놓으세요':'학생부 PDF를 끌어 놓거나 선택하세요'}}</strong>
    <small>나이스에서 내려받은 원본 PDF · 20MB, 80쪽 이하</small>
-   <button class="primary" :disabled="locked" @click="fileInput?.click()"><FileText :size="17"/>PDF 파일 선택</button>
+   <div class="or-pick-actions">
+    <button class="primary" :disabled="locked" @click="fileInput?.click()"><FileText :size="17"/>PDF 파일 선택</button>
+    <button class="secondary" @click="importInput?.click()"><FolderOpen :size="17"/>백업 파일 불러오기</button>
+    <button v-if="current" class="text-button" @click="backToResult">보관된 보고서 보기</button>
+   </div>
    <div v-if="needPassword" class="or-password"><label>PDF 비밀번호<input v-model="password" type="password" autocomplete="off" @keydown.enter.prevent="retryPassword"></label><button class="secondary" :disabled="!password" @click="retryPassword">열기</button></div>
-   <p v-if="locked" class="or-note">확정한 회차에서는 분석할 수 없습니다. 새 회차를 만들어 주세요.</p>
+   <p v-if="locked" class="or-note">확정한 회차에서는 새로 분석할 수 없습니다. 새 회차를 만들어 주세요.</p>
+   <p class="or-note">PDF 파일은 올리지 않습니다. 개인정보를 지운 글만 AI로 보내고, 분석 결과는 이 브라우저에만 둡니다.</p>
   </template>
   <input ref="fileInput" class="hidden" type="file" accept=".pdf,application/pdf" aria-label="학생부 PDF 파일" @change="choose">
  </div>
+ <input ref="importInput" class="hidden" type="file" accept=".json,application/json" aria-label="학생부 분석 백업 파일" @change="importBackup">
 
- <!-- 2. 보낼 내용 확인 -->
+ <!-- 2. 보낼 글 확인 -->
  <div v-if="stage==='ready'&&prepared&&extracted" class="or-card or-check">
-  <div class="or-file"><FileText :size="22"/><div><strong>{{fileName}}</strong><small>{{extracted.pageCount}}쪽 읽음<template v-if="extracted.emptyPages.length"> · 글자가 없는 쪽 {{extracted.emptyPages.join(', ')}}</template> · 보낼 글 {{prepared.chars.toLocaleString()}}자</small></div><button class="text-button" @click="reset">다른 PDF</button></div>
+  <div class="or-file"><FileText :size="22"/><div><strong>{{fileName}}</strong><small>{{extracted.pageCount}}쪽 읽음<template v-if="extracted.emptyPages.length"> · 글자가 없는 쪽 {{extracted.emptyPages.join(', ')}}</template> · 보낼 글 {{prepared.chars.toLocaleString()}}자 · AI 요청 {{partPlan.length}}번</small></div><button class="text-button" @click="startNew">다른 PDF</button></div>
+
   <div class="or-privacy">
-   <h3><ShieldCheck :size="18"/>서버 AI로 보내기 전에 지운 정보</h3>
-   <ul class="or-chips"><li v-for="item in removedText" :key="item">{{item}}</li><li v-if="!removedText.length" class="warn">자동으로 지운 정보가 없습니다. 아래 미리보기를 꼭 확인해 주세요.</li></ul>
-   <p>PDF 파일은 올리지 않고, 개인정보를 지운 글만 Claude 서버 AI로 보냅니다. 분석 결과는 이 화면에만 있고 온라인 기록에 저장되지 않습니다.</p>
+   <h3><ShieldCheck :size="18"/>자동으로 지운 정보</h3>
+   <ul class="or-chips"><li v-for="item in removedText" :key="item">{{item}}</li><li v-if="!removedText.length" class="warn">자동으로 지운 정보가 없습니다. 아래 글을 꼭 확인해 주세요.</li></ul>
    <p v-if="prepared.truncated" class="warn">분량이 많아 앞부분 {{prepared.chars.toLocaleString()}}자만 보냅니다.</p>
-   <details class="or-preview"><summary>보낼 글 미리보기</summary><pre>{{previewText}}<template v-if="prepared.text.length>previewText.length">…</template></pre></details>
   </div>
-  <label class="check-label or-agree"><input v-model="agreed" type="checkbox">개인정보를 지운 학생부 글이 서버 AI로 전송됨을 확인했습니다.</label>
-  <div class="or-actions"><button class="primary" :disabled="!agreed||locked" @click="run"><Sparkles :size="17"/>분석 시작</button><small>보통 1~2분 걸립니다.</small></div>
+
+  <div class="or-send">
+   <h3>AI로 보낼 글 전체</h3>
+   <p class="or-note">아래 글이 그대로 전송됩니다. 다른 학생·교사 이름처럼 남은 개인정보가 보이면 마우스로 고른 뒤 ‘고른 글자 가리기’를 누릅니다.</p>
+   <pre ref="previewBox" class="or-sendtext" tabindex="0" aria-label="AI로 보낼 글 전체">{{prepared.text}}</pre>
+   <div class="or-mask">
+    <button class="secondary" @click="maskSelection"><EyeOff :size="16"/>고른 글자 가리기</button>
+    <label class="or-mask-input">가릴 낱말<input v-model="maskInput" type="text" placeholder="예: 김철수" autocomplete="off" @keydown.enter.prevent="addMask(maskInput)"></label>
+    <button class="secondary" :disabled="!maskInput.trim()" @click="addMask(maskInput)">가리기</button>
+   </div>
+   <ul v-if="extraWords.length" class="or-chips or-masked" aria-label="직접 가린 낱말"><li v-for="w in extraWords" :key="w">{{w}}<button :aria-label="w+' 가리기 취소'" @click="removeMask(w)"><X :size="13"/></button></li></ul>
+  </div>
+
+  <div v-if="leaks.length" class="or-alert or-leak" role="alert"><AlertCircle :size="19"/><span>개인정보가 남아 있어 보낼 수 없습니다: <template v-for="(l,i) in leaks" :key="l.label">{{i?', ':''}}{{l.label}}(“{{l.sample}}”)</template>. 위에서 해당 글자를 가려 주세요.</span></div>
+  <label class="check-label or-agree"><input v-model="agreed" type="checkbox" :disabled="leaks.length>0">보낼 글을 확인했고, 개인정보를 지운 학생부 글이 서버 AI로 전송됨을 확인했습니다.</label>
+  <div class="or-actions"><button class="primary" :disabled="!agreed||locked||leaks.length>0" @click="run"><Sparkles :size="17"/>분석 시작</button><small>부분별로 나눠 분석합니다. 보통 2~4분 걸립니다.</small></div>
  </div>
 
  <!-- 분석 중 -->
@@ -143,47 +226,45 @@ function printReport(){
   <div><strong><LoaderCircle class="spin" :size="18"/>{{progress}}</strong><p>창을 닫거나 다른 학생을 고르면 분석이 멈춥니다.</p><button class="secondary compact" @click="cancel">분석 취소</button></div>
  </div>
 
- <!-- 3. 결과 -->
- <template v-if="stage==='done'&&result">
-  <div class="or-card or-summary">
-   <img :src="sparkle" alt="" width="72" height="72">
-   <div><span class="or-eyebrow">요약 · {{finishedAt}}</span><p>{{result.summary}}</p></div>
-  </div>
-  <div class="or-toolbar">
-   <button class="primary" :disabled="locked||applied" @click="applyToStrategy"><Check v-if="applied" :size="17"/><ClipboardCheck v-else :size="17"/>{{applied?'전략에 넣었습니다':'강점·보완점을 전략에 넣기'}}</button>
-   <button class="secondary" @click="printReport"><Printer :size="17"/>인쇄·PDF 저장</button>
-   <button class="text-button" @click="reset"><RotateCcw :size="16"/>새 PDF로 다시 분석</button>
-  </div>
-  <p v-if="applied" class="or-note">상담·전략 수립의 ‘강점’과 ‘보완점’ 칸 끝에 붙였습니다. 다듬은 뒤 저장해 주세요.</p>
-
-  <h3 class="or-section-title">역량별 진단</h3>
-  <div class="or-competencies">
-   <article v-for="row in competencyRows" :key="row.key" class="or-card or-comp" :class="levelClass(row.value.level)">
-    <header><div><strong>{{row.label}}</strong><small>{{row.hint}}</small></div><span class="or-level">{{row.value.level}}</span></header>
-    <p>{{row.value.comment||'원문에서 판단할 근거를 찾지 못했습니다.'}}</p>
-    <ul v-if="row.value.evidence.length" class="or-quotes"><li v-for="q in row.value.evidence" :key="q.text" :class="{unverified:!q.verified}">“{{q.text}}”<em v-if="!q.verified">원문 대조 필요</em></li></ul>
-   </article>
+ <!-- 3. 종합 보고서 -->
+ <template v-if="stage==='done'&&current">
+  <div class="or-card or-report-head">
+   <div class="or-report-meta">
+    <strong>{{current.studentNumber}} {{current.studentName}}</strong>
+    <label v-if="saved.length>1" class="or-saved-pick">보관된 분석<select :value="current.id" @change="pick(($event.target as HTMLSelectElement).value)"><option v-for="a in saved" :key="a.id" :value="a.id">{{createdText(a.createdAt)}}</option></select></label>
+    <small v-else>{{createdText(current.createdAt)}} 분석</small>
+    <span class="or-kept" :class="{off:!kept}">{{kept?'이 브라우저에 보관됨':'보관되지 않음 · 파일로 내려받으세요'}}</span>
+   </div>
+   <div class="or-toolbar">
+    <button class="primary" @click="printReport"><Printer :size="17"/>인쇄·PDF 저장</button>
+    <button class="secondary" @click="saveReportFile"><FileDown :size="17"/>보고서 파일 저장</button>
+    <button class="secondary" @click="saveBackup"><Download :size="17"/>백업 파일 저장</button>
+    <label class="check-label or-identity"><input v-model="showIdentity" type="checkbox">보고서에 이름·학번 표시</label>
+   </div>
+   <div v-if="failedParts.length" class="or-partial"><AlertCircle :size="18"/><span>분석하지 못한 부분이 있습니다: {{failedParts.map(p=>p.label).join(', ')}}</span><button v-if="canRetry" class="secondary compact" :disabled="locked" @click="retryFailed"><RotateCcw :size="15"/>이 부분만 다시 분석</button><small v-else>다시 분석하려면 PDF를 새로 올려 주세요.</small></div>
   </div>
 
-  <div class="or-two">
-   <section class="or-card"><h3 class="or-list-title good">강점</h3>
-    <article v-for="s in result.strengths" :key="s.title" class="or-item"><strong>{{s.title}}</strong><p>{{s.detail}}</p><ul v-if="s.evidence.length" class="or-quotes"><li v-for="q in s.evidence" :key="q.text" :class="{unverified:!q.verified}">“{{q.text}}”<em v-if="!q.verified">원문 대조 필요</em></li></ul></article>
-   </section>
-   <section class="or-card"><h3 class="or-list-title gap">보완점과 방법</h3>
-    <article v-for="s in result.improvements" :key="s.title" class="or-item"><strong>{{s.title}}</strong><p>{{s.detail}}</p><p v-if="s.action" class="or-action"><b>방법</b>{{s.action}}</p></article>
-   </section>
-  </div>
+  <nav class="or-tabs" aria-label="보고서 차례">
+   <button v-for="(s,i) in sections" :key="s.id" :class="{on:activeSection===s.id}" :aria-current="activeSection===s.id?'true':undefined" @click="activeSection=s.id"><span>{{i+1}}</span>{{s.title}}</button>
+  </nav>
+  <!-- 본문은 recordReport가 모든 값을 이스케이프해 만든 HTML이다. -->
+  <article class="or-card or-report rr" :aria-label="sections.find(s=>s.id===activeSection)?.title" v-html="sectionHtml"></article>
 
-  <section class="or-card"><h3 class="or-list-title">항목별 해석</h3>
-   <div class="or-areas"><article v-for="s in result.areas" :key="s.name" class="or-item"><strong>{{s.name}}</strong><p>{{s.finding}}</p><ul v-if="s.evidence.length" class="or-quotes"><li v-for="q in s.evidence" :key="q.text" :class="{unverified:!q.verified}">“{{q.text}}”<em v-if="!q.verified">원문 대조 필요</em></li></ul></article></div>
-  </section>
-
-  <div class="or-two">
-   <section class="or-card"><h3 class="or-list-title">활동 제안</h3><ul class="or-plain"><li v-for="s in result.suggestions" :key="s.title"><strong>{{s.title}}</strong>{{s.how}}</li></ul></section>
-   <section class="or-card"><h3 class="or-list-title">상담·면접 질문</h3><ol class="or-plain"><li v-for="q in result.questions" :key="q">{{q}}</li></ol></section>
+  <div class="or-card or-keep">
+   <h3><ShieldCheck :size="18"/>보관과 삭제</h3>
+   <p>분석 결과는 이 브라우저에만 보관되며 학교 서버나 AI로 보내지 않습니다. 다른 PC에서 보려면 ‘백업 파일 저장’으로 내려받아 그 PC에서 불러옵니다. 여럿이 쓰는 PC에서는 내려받은 뒤 삭제해 주세요.</p>
+   <div class="or-toolbar">
+    <button class="secondary" :disabled="locked" @click="startNew"><RotateCcw :size="16"/>새 PDF로 분석</button>
+    <button class="secondary" @click="importInput?.click()"><FolderOpen :size="16"/>백업 파일 불러오기</button>
+    <button class="secondary or-danger" @click="confirming='one'"><Trash2 :size="16"/>이 분석 삭제</button>
+    <button v-if="totalSaved>1" class="text-button or-danger" @click="confirming='all'">이 브라우저의 분석 {{totalSaved}}건 모두 삭제</button>
+   </div>
+   <div v-if="confirming" class="or-confirm" role="alertdialog" aria-label="삭제 확인">
+    <span>{{confirming==='one'?'이 분석을 이 브라우저에서 삭제합니다. 내려받은 파일은 지워지지 않습니다.':`이 브라우저에 보관된 분석 ${totalSaved}건을 모두 삭제합니다.`}}</span>
+    <button class="primary or-danger-fill" @click="confirming==='one'?removeCurrent():removeAll()">삭제</button><button class="secondary" @click="confirming=''">취소</button>
+   </div>
   </div>
-  <section v-if="result.cautions.length" class="or-card or-caution"><img :src="thinking" alt="" width="56" height="56"><div><h3>원문과 대조할 점</h3><ul><li v-for="q in result.cautions" :key="q">{{q}}</li></ul></div></section>
-  <p class="or-foot">AI 분석은 교사의 판단을 돕는 자료입니다. ‘원문 대조 필요’ 표시는 인용문이 원문에서 그대로 확인되지 않았다는 뜻입니다. 결과는 이 화면을 닫으면 사라지므로 필요하면 PDF로 저장하세요.</p>
+  <p class="or-foot">AI 분석은 교사의 판단을 돕는 자료입니다. 점수나 합격 가능성을 나타내지 않습니다. ‘원문 대조 필요’ 표시는 인용문이 보낸 글에서 그대로 확인되지 않았다는 뜻입니다.</p>
  </template>
 
  <details class="or-local"><summary>교사 PC에서만 분석하려면</summary><p>학생부를 외부로 보내지 않으려면 로컬 앱(Ollama 모델 필요)을 사용합니다.</p><div class="button-row"><a class="secondary" href="/counseling/downloads/daeryun-counseling-local.zip" download><Download :size="16"/>로컬 앱 내려받기</a><a class="text-button" href="/counseling/guide.html#local-analysis" target="_blank" rel="noopener noreferrer">설치 안내</a></div></details>

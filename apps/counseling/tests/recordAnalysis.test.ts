@@ -1,0 +1,180 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import 'fake-indexeddb/auto'
+import {RELAY_URL} from '../src/lib/onlineRecord'
+import {ELEMENTS,BEHAVIORS,splitByPages,planParts,indexSource,checkQuotes,normalizeChunk,normalizeOverview,mergeLevels,synthesize,runAnalysis,isRecordReport,CHUNK_SCHEMA,OVERVIEW_SCHEMA,CHUNK_SYSTEM,type PartOutput} from '../src/lib/recordAnalysis'
+import {RecordStore,toFile,fromFile,currentOwner,fileStem,FILE_FORMAT} from '../src/lib/recordStore'
+import {buildReportHtml,reportSections,unverifiedQuotes} from '../src/lib/recordReport'
+
+const SOURCE=[
+ '[1쪽]','[인적·학적사항 제외]','2. 출결상황','1학년 결석 0 지각 0',
+ '[2쪽]','6. 창의적 체험활동상황','동아리활동: 환경 탐구반에서 하천 수질을 측정하고 모둠 발표를 이끎.',
+ '[3쪽]','7. 교과학습발달상황','수학: 미세먼지 농도와 풍속의 관계를 회귀식으로 분석함.','통합과학: 실험 결과가 예상과 달라 조건을 바꿔 다시 측정함.',
+ '[4쪽]','9. 행동특성 및 종합의견','맡은 일을 끝까지 해내며 친구의 질문에 차분히 답함.',
+].join('\n')
+
+const chunkFor=(prompt:string)=>prompt.includes("'교과 세부능력·성적' 부분")?{
+ elements:[{id:'inquiry',level:'두드러짐',comment:'자료를 모아 관계를 분석했습니다.',evidence:['미세먼지 농도와 풍속의 관계를 회귀식으로 분석함','원문에 없는 문장입니다'],question:'회귀식을 고른 이유는 무엇인가요?'},{id:'attitude',level:'양호',comment:'다시 측정했습니다.',evidence:['조건을 바꿔 다시 측정함'],question:''},{id:'엉뚱한요소',level:'양호',comment:'x',evidence:[],question:''}],
+ subjects:[{subject:'수학',grade:1,topic:'미세먼지와 풍속',summary:'회귀식으로 분석했습니다.',behaviors:['비교·분석','없는행동'],evidence:['회귀식으로 분석함'],thin:false},{subject:'통합과학',grade:1,topic:'',summary:'다시 측정했습니다.',behaviors:['검증·실험','수정·보완'],evidence:[],thin:true}],
+ activities:[],courses:[{subject:'수학',grade:1},{subject:'통합사회',grade:1}],suggestions:[{title:'후속 탐구',how:'2학년 과목에서 이어 갑니다.',element:'inquiry'}],cautions:['성적 표가 읽히지 않았습니다.'],
+}:prompt.includes("'창의적 체험활동' 부분")?{
+ elements:[{id:'leadership',level:'양호',comment:'발표를 이끌었습니다.',evidence:['모둠 발표를 이끎'],question:'발표를 어떻게 준비했나요?'},{id:'inquiry',level:'양호',comment:'수질을 측정했습니다.',evidence:['하천 수질을 측정하고'],question:''}],
+ subjects:[],activities:[{area:'동아리활동',grade:1,topic:'하천 수질',role:'발표',summary:'수질을 측정했습니다.',evidence:['하천 수질을 측정하고']}],courses:[],suggestions:[],cautions:[],
+}:{
+ elements:[{id:'integrity',level:'보완 필요',comment:'기록이 짧습니다.',evidence:['맡은 일을 끝까지 해내며'],question:'꾸준히 맡은 역할이 있나요?'}],subjects:[],activities:[],courses:[],suggestions:[],cautions:[],
+}
+const OVERVIEW={summary:'환경 주제를 수학과 과학으로 이어 탐구했습니다.',flows:[{grade:1,focus:'환경 자료 분석',change:'출발점입니다.'}],threads:[{theme:'환경',steps:[{grade:1,where:'수학',what:'회귀 분석'},{grade:1,where:'동아리',what:'수질 측정'}]}],cautions:[]}
+const auth={token:async()=>'tok'}
+const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}})
+
+test('rubric has ten elements in three competencies and seven behaviours',()=>{
+ assert.equal(ELEMENTS.length,10);assert.equal(new Set(ELEMENTS.map(e=>e.id)).size,10)
+ assert.deepEqual([...new Set(ELEMENTS.map(e=>e.competency))],['academic','career','community'])
+ assert.equal(BEHAVIORS.length,7)
+ for(const e of ELEMENTS)assert.ok(CHUNK_SYSTEM.includes(e.label))
+})
+
+test('splitByPages cuts on page marks without losing text',()=>{
+ const text=Array.from({length:6},(_,i)=>`[${i+1}쪽]\n${'가'.repeat(40)}\n`).join('')
+ const pieces=splitByPages(text,100)
+ assert.equal(pieces.join(''),text)
+ assert.ok(pieces.length>=3)
+ for(const p of pieces)assert.match(p,/^\[\d+쪽\]\n/)
+ assert.deepEqual(splitByPages('짧은 글',100),['짧은 글'])
+})
+
+test('planParts makes one overview and grouped parts; falls back to the whole text',()=>{
+ assert.deepEqual(planParts(SOURCE).map(p=>p.id),['overview','subjects','creative','etc'])
+ assert.deepEqual(planParts('[1쪽]\n제목이 없는 글이 서른 자를 넘도록 충분히 길게 적혀 있는 학생부 본문입니다.').map(p=>p.id),['overview','whole'])
+})
+
+test('checkQuotes verifies quotes and finds their page and section',()=>{
+ const q=checkQuotes(['회귀식으로  분석함','지어낸 문장입니다','회귀식으로  분석함',3],indexSource(SOURCE))
+ assert.deepEqual(q,[{text:'회귀식으로  분석함',verified:true,page:3,section:'교과학습발달상황'},{text:'지어낸 문장입니다',verified:false}])
+})
+
+test('normalizers keep only valid fields',()=>{
+ const c=normalizeChunk(chunkFor("'교과 세부능력·성적' 부분"),indexSource(SOURCE))
+ assert.deepEqual(c.elements.map(e=>e.id),['inquiry','attitude'])
+ assert.deepEqual(c.subjects[0]!.behaviors,['비교·분석'])
+ assert.deepEqual(normalizeChunk(null,indexSource(SOURCE)).elements,[])
+ assert.equal(normalizeOverview({summary:' s ',flows:[{grade:7,focus:'x'}],threads:[{theme:'t',steps:[{where:'a'}]}]}).flows.length,0)
+ assert.equal(normalizeOverview({threads:[{theme:'t',steps:[{where:'a'}]}]}).threads.length,0)
+})
+
+test('mergeLevels ignores 근거 부족 and averages the rest',()=>{
+ assert.equal(mergeLevels([]),'근거 부족');assert.equal(mergeLevels(['근거 부족']),'근거 부족')
+ assert.equal(mergeLevels(['두드러짐','양호']),'두드러짐');assert.equal(mergeLevels(['양호','보완 필요','근거 부족']),'양호');assert.equal(mergeLevels(['보완 필요']),'보완 필요')
+})
+
+async function analyze(fail?:string){
+ const seen:{url:string;init:RequestInit}[]=[]
+ const result=await runAnalysis(SOURCE,{grade:2,targetMajor:'환경공학'},{auth,fetchImpl:async(url,init)=>{
+  seen.push({url:String(url),init:init!})
+  const body=JSON.parse(String(init!.body))
+  if(fail&&body.prompt.includes(fail))return reply({},500)
+  return reply({text:JSON.stringify(body.prompt.includes('학교생활기록부 글 전체')?OVERVIEW:chunkFor(body.prompt))})
+ }})
+ return {seen,...result}
+}
+
+test('every AI request goes to the relay and carries only redacted source text, never analysis results',async()=>{
+ const {seen,report}=await analyze()
+ assert.equal(seen.length,4)
+ const resultTexts=['자료를 모아 관계를 분석했습니다.','발표를 이끌었습니다.','환경 주제를 수학과 과학으로 이어 탐구했습니다.','회귀식을 고른 이유는 무엇인가요?','후속 탐구']
+ for(const call of seen){
+  assert.equal(call.url,RELAY_URL)
+  const body=JSON.parse(String(call.init.body))
+  assert.deepEqual(Object.keys(body).sort(),['label','maxOutputTokens','prompt','schema','systemInstruction','temperature'])
+  assert.ok([CHUNK_SCHEMA,OVERVIEW_SCHEMA].some(s=>JSON.stringify(s)===JSON.stringify(body.schema)))
+  const m=/<학생부>\n([\s\S]*)\n<\/학생부>/.exec(body.prompt)
+  const sourceLines=new Set(SOURCE.split('\n'))
+  assert.ok(m&&m[1]!.split('\n').every(line=>!line||sourceLines.has(line)),'요청 본문은 보낸 글의 줄로만 이루어져야 한다')
+  for(const t of resultTexts)assert.ok(!String(call.init.body).includes(t),t)
+ }
+ assert.ok(isRecordReport(report))
+})
+
+test('synthesis merges elements, subjects and priorities in code',async()=>{
+ const {report}=await analyze()
+ const el=(id:string)=>report.elements.find(e=>e.id===id)!
+ assert.equal(report.elements.length,10)
+ assert.equal(el('inquiry').level,'두드러짐');assert.equal(el('inquiry').comments.length,2)
+ assert.equal(el('inquiry').evidence[0]!.verified,true);assert.equal(el('inquiry').evidence.at(-1)!.verified,false)
+ assert.equal(el('integrity').level,'보완 필요');assert.equal(el('care').level,'근거 부족')
+ assert.equal(report.competencies.academic,'두드러짐')
+ assert.deepEqual(report.subjects.map(s=>s.subject),['수학','통합과학'])
+ assert.deepEqual(report.courses.map(c=>c.subject).sort(),['수학','통합과학','통합사회'])
+ assert.equal(report.priorities[0]!.kind,'gap');assert.equal(report.priorities[0]!.element,'integrity')
+ assert.ok(report.priorities.some(p=>p.kind==='check'));assert.ok(report.priorities.length<=5)
+ assert.equal(report.summary,OVERVIEW.summary);assert.equal(report.threads.length,1)
+ assert.ok(report.parts.every(p=>p.state==='done'))
+ assert.equal(unverifiedQuotes(report).length,1)
+})
+
+test('a failed part is marked, kept out of the result, and can be retried alone',async()=>{
+ const first=await analyze("'창의적 체험활동' 부분")
+ assert.deepEqual(first.report.parts.filter(p=>p.state==='failed').map(p=>p.id),['creative'])
+ assert.equal(first.report.elements.find(e=>e.id==='leadership')!.level,'근거 부족')
+ assert.ok(first.report.cautions.some(c=>c.includes('창의적 체험활동')))
+ let calls=0
+ const again=await runAnalysis(SOURCE,{},{auth,previous:first.outputs,fetchImpl:async(_u,init)=>{calls++;return reply({text:JSON.stringify(chunkFor(JSON.parse(String(init!.body)).prompt))})}})
+ assert.equal(calls,1);assert.equal(again.report.elements.find(e=>e.id==='leadership')!.level,'양호')
+ await assert.rejects(runAnalysis(SOURCE,{},{auth,fetchImpl:async()=>reply({},500)}),/혼잡/)
+ await assert.rejects(runAnalysis(SOURCE,{},{auth,fetchImpl:async()=>reply({code:'EDUCATOR_ONLY'},403)}),/승인된 교사/)
+})
+
+test('synthesize works without any network access',()=>{
+ const outputs:PartOutput[]=[{part:{id:'whole',kind:'whole',label:'학생부 전체'},chars:10,chunk:normalizeChunk({},indexSource(''))}]
+ const fetchBefore=globalThis.fetch;let called=false
+ globalThis.fetch=(async()=>{called=true;throw new Error('no network')}) as typeof fetch
+ try{const r=synthesize(outputs);assert.ok(isRecordReport(r));assert.ok(r.elements.every(e=>e.level==='근거 부족'))}finally{globalThis.fetch=fetchBefore}
+ assert.equal(called,false)
+})
+
+test('browser store keeps analyses per teacher, without source text, and never calls the network',async()=>{
+ const {report}=await analyze()
+ const fetchBefore=globalThis.fetch;let called=false
+ globalThis.fetch=(async()=>{called=true;throw new Error('no network')}) as typeof fetch
+ try{
+  const mine=new RecordStore('teacher-a'),other=new RecordStore('teacher-b')
+  await mine.clear();await other.clear()
+  const saved=await mine.put({caseId:'c1',studentNumber:'10101',studentName:'김합성',grade:2,targetMajor:'환경공학',fileName:'a.pdf',report})
+  await mine.put({caseId:'c2',studentNumber:'10102',studentName:'이합성',grade:2,targetMajor:'',fileName:'b.pdf',report})
+  assert.deepEqual(Object.keys(saved).sort(),['caseId','createdAt','fileName','grade','id','owner','report','studentName','studentNumber','targetMajor'])
+  assert.ok(!JSON.stringify(saved).includes('[인적·학적사항 제외]'))
+  assert.equal((await mine.list()).length,2);assert.equal((await mine.list('c1')).length,1);assert.equal((await other.list()).length,0)
+  await other.remove(saved.id);assert.equal((await mine.list()).length,2)
+
+  const file=toFile(saved)
+  assert.equal(file.format,FILE_FORMAT);assert.ok(!('owner' in file.analysis))
+  const back=fromFile(JSON.stringify(file))
+  assert.equal(back.studentNumber,'10101');assert.deepEqual(back.report,report)
+  assert.throws(()=>fromFile('{"format":"x"}'),/백업 파일이 아닙니다/);assert.throws(()=>fromFile('깨진 파일'),/백업 파일이 아닙니다/)
+  assert.throws(()=>fromFile(JSON.stringify({...file,analysis:{...file.analysis,report:{...report,elements:[]}}})),/백업 파일이 아닙니다/)
+  assert.equal(fileStem(saved),`학생부분석_10101_${saved.createdAt.slice(0,10)}`)
+
+  await mine.remove(saved.id);assert.equal((await mine.list()).length,1)
+  assert.equal(await mine.clear(),1);assert.equal((await mine.list()).length,0)
+ }finally{globalThis.fetch=fetchBefore}
+ assert.equal(called,false)
+ const token='h.'+Buffer.from(JSON.stringify({sub:'user-1'})).toString('base64url')+'.s'
+ assert.equal(currentOwner({getItem:()=>JSON.stringify({token})}),'user-1')
+ assert.equal(currentOwner({getItem:()=>null}),'this-browser')
+})
+
+test('report shows nine sections in order, escapes text, and can hide identity',async()=>{
+ const {report}=await analyze()
+ report.summary='<script>alert(1)</script> 요약'
+ const subject={studentNumber:'10101',studentName:'김합성',grade:2,targetMajor:'환경공학',createdAt:'2026-12-04T01:00:00.000Z',report}
+ assert.deepEqual(reportSections(subject).map(s=>s.title),['한 장 요약','역량별 상세','학년별 흐름','과목별 세특','교과 밖 활동','이수 과목','남은 학기 제안','상담 질문지','원문 대조'])
+ const html=buildReportHtml(subject,{showIdentity:true})
+ assert.ok(!html.includes('<script>alert'));assert.ok(html.includes('&lt;script&gt;'))
+ assert.ok(!/(?:src|href)=["']?https?:/.test(html),'외부 자원을 부르지 않는다')
+ for(const e of ELEMENTS)assert.ok(html.includes(e.label))
+ assert.ok(html.includes('3쪽 · 교과학습발달상황'));assert.ok(html.includes('원문 대조 필요'))
+ assert.ok(html.includes('10101 김합성'))
+ const anonymous=buildReportHtml(subject,{showIdentity:false})
+ assert.ok(!anonymous.includes('김합성'));assert.ok(!anonymous.includes('10101'))
+ assert.match(html,/@page\{size:A4/);assert.match(html,/counter\(page\)/)
+})

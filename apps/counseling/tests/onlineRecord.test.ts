@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {prepareForAi,normalizeAnalysis,analyzeRecord,joinTextItems,ANALYSIS_SCHEMA,RELAY_URL} from '../src/lib/onlineRecord'
+import {prepareForAi,findLeaks,segmentRecord,callRelay,joinTextItems,RELAY_URL} from '../src/lib/onlineRecord'
 
 const pages=[
  '1. 인적·학적사항\n학생정보 성명: 김합성 성별: 남 주민등록번호: 090101-3******\n주소: 대구광역시 수성구 합성로 1\n가족상황 부 성명: 김부모\n2. 출결상황\n1학년 결석 0',
@@ -23,16 +23,28 @@ test('prepareForAi masks names split by spaces and still works without known ide
  assert.ok(!plain.text.includes('홍길동'));assert.ok(!plain.text.includes('4123456'))
 })
 
-test('normalizeAnalysis keeps only valid fields and flags quotes missing from the source',()=>{
- const source=prepareForAi(pages,{name:'김합성'}).text
- const a=normalizeAnalysis({summary:' 요약 ',competencies:{academic:{level:'두드러짐',comment:'좋음',evidence:['미세먼지 농도와 풍속의 관계를 회귀식으로 분석함','지어낸 문장입니다']},career:{level:'이상한값',comment:'',evidence:'x'}},strengths:[{title:'탐구력',detail:'d',evidence:[]},{title:''}],improvements:[],areas:null,suggestions:[],questions:['질문',3],cautions:[]},source)
- assert.equal(a.summary,'요약')
- assert.deepEqual(a.competencies.academic.evidence.map(q=>q.verified),[true,false])
- assert.equal(a.competencies.career.level,'근거 부족')
- assert.equal(a.competencies.community.level,'근거 부족')
- assert.equal(a.strengths.length,1)
- assert.deepEqual(a.areas,[]);assert.deepEqual(a.questions,['질문'])
- assert.throws(()=>normalizeAnalysis({},source),/분석 결과/)
+test('prepareForAi drops the school violence section and masks school, birth date, given name and teacher-chosen words',()=>{
+ const out=prepareForAi([
+  '3. 수상경력\n교내 탐구대회 장려상 합성고등학교장\n생년월일: 2009. 1. 1.\n담임 성명: 이담임',
+  '5. 학교폭력 조치상황 관리\n제1호 서면사과 조치 내용\n6. 창의적 체험활동상황\n합성이는 모둠에서 박동료와 실험을 설계함. 합성 학생은 발표를 맡음.',
+ ],{name:'김합성',extra:['박동료']})
+ for(const leaked of ['합성고등학교','2009. 1. 1','이담임','서면사과','합성이는','합성 학생','박동료'])assert.ok(!out.text.includes(leaked),leaked)
+ assert.match(out.text,/\[학교폭력 조치상황 제외\]/)
+ assert.match(out.text,/\[학교\]장/);assert.match(out.text,/\[가림\]와 실험을 설계함/)
+ assert.match(out.text,/\[2쪽\]/)
+ assert.ok(out.removed.some(r=>r.label==='직접 가린 낱말'))
+})
+
+test('findLeaks reports identifiers that are still in the text',()=>{
+ assert.deepEqual(findLeaks('수학: 회귀식으로 분석함',{name:'김합성',studentNumber:'10101'}),[])
+ const leaks=findLeaks('김합성 10101 010-1234-5678 a@b.kr 090101-3123456',{name:'김합성',studentNumber:'10101'})
+ assert.deepEqual(leaks.map(l=>l.label).sort(),['전자우편','전화번호','주민등록번호','학번','학생 이름'])
+ assert.deepEqual(findLeaks(prepareForAi(pages,{name:'김합성',studentNumber:'10101'}).text,{name:'김합성',studentNumber:'10101'}),[])
+})
+
+test('segmentRecord splits by numbered headings and keeps page marks',()=>{
+ const segs=segmentRecord('[1쪽]\n2. 출결상황\n결석 0\n[2쪽]\n7. 교과학습발달상황\n수학\n8. 독서활동상황\n책')
+ assert.deepEqual(segs.map(s=>[s.key,s.startPage]),[['other',1],['attendance',1],['subjects',2],['reading',2]])
 })
 
 test('joinTextItems breaks lines on EOL and y changes',()=>{
@@ -41,26 +53,25 @@ test('joinTextItems breaks lines on EOL and y changes',()=>{
 
 const fakeAuth=(tokens:string[])=>{let i=0;const calls:unknown[]=[];return {calls,token:async(force=false,rejected?:string)=>{calls.push([force,rejected]);return tokens[Math.min(i++,tokens.length-1)]!}}}
 const ok=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}})
+const req={prompt:'본문',systemInstruction:'지시',schema:{type:'object'},maxOutputTokens:100,label:'counseling-record-analysis'}
 
-test('analyzeRecord sends only prepared text, schema and teacher token to the relay',async()=>{
+test('callRelay sends only the six request fields and the teacher token to the relay',async()=>{
  const seen:{url:string;init:RequestInit}[]=[]
- const result=await analyzeRecord('[1쪽]\n수학: 회귀식으로 분석함',{grade:2,targetMajor:'환경공학'},{auth:fakeAuth(['tok']),fetchImpl:async(url,init)=>{seen.push({url:String(url),init:init!});return ok({text:'```json\n'+JSON.stringify({summary:'요약',competencies:{},strengths:[{title:'t',detail:'d',evidence:['회귀식으로 분석함']}],improvements:[],areas:[],suggestions:[],questions:[],cautions:[]})+'\n```'})}})
+ const result=await callRelay(req,{auth:fakeAuth(['tok']),fetchImpl:async(url,init)=>{seen.push({url:String(url),init:init!});return ok({text:'```json\n{"a":1}\n```'})}})
+ assert.deepEqual(result,{a:1})
  assert.equal(seen.length,1);assert.equal(seen[0]!.url,RELAY_URL)
  const headers=seen[0]!.init.headers as Record<string,string>
+ assert.deepEqual(Object.keys(headers).sort(),['Authorization','Content-Type','x-auth-site'])
  assert.equal(headers.Authorization,'Bearer tok');assert.equal(headers['x-auth-site'],'daeryun')
- const body=JSON.parse(String(seen[0]!.init.body))
- assert.deepEqual(Object.keys(body).sort(),['label','maxOutputTokens','prompt','schema','systemInstruction','temperature'])
- assert.deepEqual(body.schema,ANALYSIS_SCHEMA)
- assert.match(body.prompt,/고등학교 2학년/);assert.match(body.prompt,/환경공학/)
- assert.equal(result.strengths[0]!.evidence[0]!.verified,true)
+ assert.deepEqual(JSON.parse(String(seen[0]!.init.body)),{...req,temperature:0.2})
 })
 
-test('analyzeRecord refreshes once on 401 and maps server errors',async()=>{
+test('callRelay refreshes once on 401 and maps server errors',async()=>{
  const auth=fakeAuth(['old','new']);let n=0
- await analyzeRecord('본문',{},{auth,fetchImpl:async(_u,init)=>{n++;const h=init!.headers as Record<string,string>;return h.Authorization==='Bearer old'?ok({code:'AUTH_REQUIRED'},401):ok({text:JSON.stringify({summary:'s',competencies:{},strengths:[],improvements:[],areas:[],suggestions:[],questions:[],cautions:[]})})}})
+ await callRelay(req,{auth,fetchImpl:async(_u,init)=>{n++;const h=init!.headers as Record<string,string>;return h.Authorization==='Bearer old'?ok({code:'AUTH_REQUIRED'},401):ok({text:'{}'})}})
  assert.equal(n,2);assert.deepEqual(auth.calls[1],[true,'old'])
- await assert.rejects(analyzeRecord('본문',{},{auth:fakeAuth(['t']),fetchImpl:async()=>ok({code:'EDUCATOR_ONLY',error:'x'},403)}),/승인된 교사/)
- await assert.rejects(analyzeRecord('본문',{},{auth:fakeAuth(['t']),fetchImpl:async()=>ok({},429)}),/이용자가 많아/)
- await assert.rejects(analyzeRecord('본문',{},{auth:fakeAuth(['t']),fetchImpl:async()=>ok({text:'not json'})}),/읽지 못했습니다/)
- await assert.rejects(analyzeRecord('본문',{},{auth:fakeAuth(['t']),fetchImpl:async()=>{throw new TypeError('fail')}}),/연결하지 못했습니다/)
+ await assert.rejects(callRelay(req,{auth:fakeAuth(['t']),fetchImpl:async()=>ok({code:'EDUCATOR_ONLY',error:'x'},403)}),/승인된 교사/)
+ await assert.rejects(callRelay(req,{auth:fakeAuth(['t']),fetchImpl:async()=>ok({},429)}),/이용자가 많아/)
+ await assert.rejects(callRelay(req,{auth:fakeAuth(['t']),fetchImpl:async()=>ok({text:'not json'})}),/읽지 못했습니다/)
+ await assert.rejects(callRelay(req,{auth:fakeAuth(['t']),fetchImpl:async()=>{throw new TypeError('fail')}}),/연결하지 못했습니다/)
 })

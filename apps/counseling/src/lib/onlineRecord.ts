@@ -1,8 +1,9 @@
 /*
- * 온라인 학생부 PDF 분석 — 문서작성 AI·특기사항 AI와 같은 서버 AI(Claude)를 쓴다.
+ * 온라인 학생부 PDF 분석의 입력 쪽 — PDF 읽기, 개인정보 가림, 서버 AI(Claude) 호출.
  * 1) PDF 글자는 브라우저에서 꺼낸다(파일 자체는 어디에도 올리지 않는다).
- * 2) 인적·학적사항 항목과 이름·학번·주민등록번호·연락처·주소를 지운 글만 보낸다.
- * 3) 결과는 이 화면에만 두고 온라인 기록에 저장하지 않는다.
+ * 2) 인적·학적사항과 학교폭력 조치상황 항목은 통째로 빼고, 이름·학번·주민등록번호·연락처·주소·학교 이름을 지운 글만 보낸다.
+ * 3) AI로 보내는 것은 이 글뿐이다. 분석 결과는 어떤 요청에도 다시 싣지 않는다(recordAnalysis.ts).
+ * 4) 결과는 이 브라우저에만 둔다(recordStore.ts). 학교 서버·온라인 기록에 보내지 않는다.
  * Claude API 키는 EdTouch 서버에만 있다. 승인 교사인지는 서버가 교사 세션 토큰으로 다시 확인한다.
  */
 import {SchoolSessionAuth} from './schoolSession'
@@ -14,21 +15,10 @@ export const MAX_PAGES=80
 export const MAX_CHARS=160000
 const TIMEOUT_MS=300_000
 
-export type Level='두드러짐'|'양호'|'보완 필요'|'근거 부족'
-export interface Quote {text:string;verified?:boolean}
-export interface Competency {level:Level;comment:string;evidence:Quote[]}
-export interface RecordAnalysis {
- summary:string
- competencies:{academic:Competency;career:Competency;community:Competency}
- strengths:{title:string;detail:string;evidence:Quote[]}[]
- improvements:{title:string;detail:string;action:string}[]
- areas:{name:string;finding:string;evidence:Quote[]}[]
- suggestions:{title:string;how:string}[]
- questions:string[]
- cautions:string[]
-}
 export interface ExtractedRecord {pages:string[];pageCount:number;emptyPages:number[]}
 export interface PreparedText {text:string;removed:{label:string;count:number}[];truncated:boolean;chars:number}
+export interface KnownIdentity {name?:string;studentNumber?:string;extra?:string[]}
+export interface Leak {label:string;sample:string}
 
 export class OnlineRecordError extends Error {
  constructor(public code:string,message:string){super(message);this.name='OnlineRecordError'}
@@ -96,93 +86,102 @@ export async function extractPdf(file:File,password='',onPage?:(done:number,tota
 }
 
 const escapeRe=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+const spaced=(s:string)=>s.split('').map(escapeRe).join('\\s*')
+
+/** 학생부 대항목. 번호는 입학 연도에 따라 달라지므로 이름으로 찾는다. */
+export type SectionKey='identity'|'attendance'|'awards'|'cert'|'violence'|'creative'|'subjects'|'reading'|'behavior'|'other'
+export const SECTION_LABELS:Record<SectionKey,string>={identity:'인적·학적사항',attendance:'출결상황',awards:'수상경력',cert:'자격증 및 인증',violence:'학교폭력 조치상황',creative:'창의적 체험활동상황',subjects:'교과학습발달상황',reading:'독서활동상황',behavior:'행동특성 및 종합의견',other:'기타'}
+const HEADINGS:[SectionKey,RegExp][]=[
+ ['identity',/인\s*적\s*[·ㆍ⋅.]?\s*학\s*적\s*사\s*항/],['attendance',/출\s*결\s*상\s*황/],['awards',/수\s*상\s*경\s*력/],['cert',/자\s*격\s*증/],
+ ['violence',/학\s*교\s*폭\s*력/],['creative',/창\s*의\s*적\s*체\s*험\s*활\s*동/],['subjects',/교\s*과\s*학\s*습\s*발\s*달\s*상\s*황/],
+ ['reading',/독\s*서\s*활\s*동/],['behavior',/행\s*동\s*특\s*성/],
+]
+export const PAGE_MARK=/^\[(\d+)쪽\]$/
+export interface Segment {key:SectionKey;startPage:number;text:string}
+function headingOf(line:string):SectionKey|null{
+ const t=line.trim()
+ if(t.length>40||!/^\d{1,2}\s*\./.test(t))return null
+ for(const [key,re] of HEADINGS)if(re.test(t))return key
+ return null
+}
+/** `[N쪽]` 표시가 들어 있는 글을 대항목 단위로 나눈다. 쪽 표시는 조각 안에 그대로 둔다. */
+export function segmentRecord(text:string):Segment[]{
+ const out:Segment[]=[];let page=1,cur:Segment={key:'other',startPage:1,text:''}
+ for(const line of text.split('\n')){
+  const m=PAGE_MARK.exec(line.trim());if(m)page=Number(m[1])
+  const key=headingOf(line)
+  if(key){if(cur.text.trim())out.push(cur);cur={key,startPage:page,text:''}}
+  cur.text+=line+'\n'
+ }
+ if(cur.text.trim())out.push(cur)
+ return out
+}
+
+const DROPPED:SectionKey[]=['identity','violence']
+const ID_PATTERNS:[string,RegExp][]=[
+ ['주민등록번호',/\b\d{6}\s*-\s*[1-8][\d*]{6}\b/g],
+ ['전화번호',/\b0\d{1,2}\s*[-)]\s*\d{3,4}\s*-\s*\d{4}\b/g],
+ ['전자우편',/[\w.+-]+@[\w-]+\.[\w.-]+/g],
+]
+const nameRe=(name:string)=>new RegExp(spaced(name),'g')
+const numberRe=(n:string)=>new RegExp(`(?<!\\d)${n}(?!\\d)`,'g')
+const validName=(v?:string)=>{const n=v?.trim()||'';return n.length>=2?n:''}
+const validNumber=(v?:string)=>{const n=v?.trim()||'';return /^\d{4,8}$/.test(n)?n:''}
 
 /**
  * 외부로 보내기 전에 개인을 알아볼 수 있는 정보를 지운다.
- * 인적·학적사항 항목은 통째로 빼고, 나머지에서 이름·학번·주민등록번호·전화·주소·보호자 이름을 가린다.
+ * 인적·학적사항과 학교폭력 조치상황 항목은 통째로 빼고, 나머지에서 이름·학번·주민등록번호·전화·주소·학교 이름 등을 가린다.
+ * extra는 교사가 미리보기에서 직접 고른 낱말이다.
  */
-export function prepareForAi(pages:string[],known:{name?:string;studentNumber?:string}={}):PreparedText{
+export function prepareForAi(pages:string[],known:KnownIdentity={}):PreparedText{
  const counts=new Map<string,number>()
  const bump=(label:string,n=1)=>{if(n>0)counts.set(label,(counts.get(label)||0)+n)}
- let text=pages.map((p,i)=>`[${i+1}쪽]\n${p}`).join('\n\n')
- const replace=(label:string,re:RegExp,to:string)=>{const all=text.match(new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g'));bump(label,re.flags.includes('g')?all?.length||0:all?1:0);text=text.replace(re,to)}
-
- // 1. 인적·학적사항: 다음 대항목(2. 출결상황 등)이 나올 때까지 지운다.
- replace('인적·학적사항 항목',/(^|\n)\s*1\s*\.\s*인\s*적\s*[·ㆍ⋅.]?\s*학\s*적\s*사\s*항[\s\S]*?(?=\n\s*2\s*\.\s*출\s*결|\n\s*\[\d+쪽\]\n\s*2\s*\.|$)/,'$1[인적·학적사항 제외]')
- replace('주민등록번호',/\b\d{6}\s*-\s*[1-8][\d*]{6}\b/g,'[주민번호]')
- replace('전화번호',/\b0\d{1,2}\s*[-)]\s*\d{3,4}\s*-\s*\d{4}\b/g,'[전화]')
+ const joined=pages.map((p,i)=>`[${i+1}쪽]\n${p}`).join('\n\n')
+ // 1. 통째로 빼는 항목: 다음 대항목이 나올 때까지 지우고 쪽 표시만 남긴다.
+ let text=segmentRecord(joined).map(seg=>{
+  if(!DROPPED.includes(seg.key))return seg.text
+  bump(SECTION_LABELS[seg.key]+' 항목')
+  const marks=seg.text.split('\n').filter(l=>PAGE_MARK.test(l.trim()))
+  return `[${SECTION_LABELS[seg.key]} 제외]\n`+(marks.length?marks.join('\n')+'\n':'')
+ }).join('')
+ const replace=(label:string,re:RegExp,to:string)=>{bump(label,text.match(re)?.length||0);text=text.replace(re,to)}
+ // 2. 형식이 정해진 식별 정보
+ replace('주민등록번호',ID_PATTERNS[0]![1],'[주민번호]')
+ replace('전화번호',ID_PATTERNS[1]![1],'[전화]')
+ replace('전자우편',ID_PATTERNS[2]![1],'[전자우편]')
  replace('주소',/(주\s*소\s*[:：]?)[^\n]*/g,'$1 [주소]')
+ replace('생년월일',/(생\s*년\s*월\s*일\s*[:：]?\s*)\d{4}\s*[.\-년]\s*\d{1,2}\s*[.\-월]\s*\d{1,2}\s*[.일]?/g,'$1[생년월일]')
+ replace('발급·문서 번호',/(?:문서\s*확인\s*번호|발급\s*번호)[^\n]*/g,'[발급 정보]')
  replace('성명 칸',/(성\s*명\s*[:：]?\s*)[가-힣]{2,5}/g,'$1○○○')
  replace('보호자 이름',/((?:부|모|보호자|부모)\s*(?:성명)?\s*[:：]\s*)[가-힣]{2,5}/g,'$1○○○')
- const name=known.name?.trim()
- if(name&&name.length>=2)replace('학생 이름',new RegExp(name.split('').map(escapeRe).join('\\s*'),'g'),'○○○')
- const number=known.studentNumber?.trim()
- if(number&&/^\d{4,8}$/.test(number))replace('학번',new RegExp(`(?<!\\d)${number}(?!\\d)`,'g'),'[학번]')
- replace('반·번호',/(\d\s*학년\s*)?\d{1,2}\s*반\s*\d{1,2}\s*번/g,'[반·번호]')
- replace('전자우편',/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[전자우편]')
+ replace('담임 이름',/(담\s*임\s*(?:성\s*명\s*[:：]?|[:：])\s*)[가-힣]{2,5}/g,'$1○○○')
+ // 3. 전략실에 입력된 학생 이름·학번
+ const name=validName(known.name)
+ if(name){
+  replace('학생 이름',nameRe(name),'○○○')
+  // 성을 뺀 이름만 부른 곳("길동이는", "길동 학생")
+  if(name.length===3)replace('학생 이름',new RegExp(`(?<![가-힣])${escapeRe(name.slice(1))}(?=이[가는를의도]|[은는이가의을를도과와]?[\\s,.]|에게|학생|[군양](?![가-힣]))`,'g'),'○○')
+ }
+ const number=validNumber(known.studentNumber)
+ if(number)replace('학번',numberRe(number),'[학번]')
+ replace('반·번호',/(\d\s*학년\s*)?\d{1,2}\s*반\s*\d{1,2}\s*번(?!째)/g,'[반·번호]')
+ replace('학교 이름',/[가-힣A-Za-z]{2,12}(?:초등|중|고등)학교/g,'[학교]')
+ // 4. 교사가 직접 고른 낱말
+ for(const word of new Set((known.extra||[]).map(w=>w.trim()).filter(w=>w.length>=2)))replace('직접 가린 낱말',new RegExp(spaced(word),'g'),'[가림]')
 
  const truncated=text.length>MAX_CHARS
  if(truncated)text=text.slice(0,MAX_CHARS)+'\n[분량 제한으로 이후 생략]'
  return {text,removed:[...counts].map(([label,count])=>({label,count})),truncated,chars:text.length}
 }
 
-const quote={type:'array',items:{type:'string'},description:'원문에서 그대로 옮긴 짧은 인용(60자 이내). 원문에 없는 문장은 쓰지 않는다.'}
-const competency={type:'object',properties:{level:{type:'string',enum:['두드러짐','양호','보완 필요','근거 부족']},comment:{type:'string'},evidence:quote},required:['level','comment','evidence'],additionalProperties:false}
-export const ANALYSIS_SCHEMA={type:'object',additionalProperties:false,required:['summary','competencies','strengths','improvements','areas','suggestions','questions','cautions'],properties:{
- summary:{type:'string',description:'학생의 배움 흐름을 3~4문장으로 요약'},
- competencies:{type:'object',additionalProperties:false,required:['academic','career','community'],properties:{academic:competency,career:competency,community:competency}},
- strengths:{type:'array',items:{type:'object',additionalProperties:false,required:['title','detail','evidence'],properties:{title:{type:'string'},detail:{type:'string'},evidence:quote}}},
- improvements:{type:'array',items:{type:'object',additionalProperties:false,required:['title','detail','action'],properties:{title:{type:'string'},detail:{type:'string'},action:{type:'string'}}}},
- areas:{type:'array',items:{type:'object',additionalProperties:false,required:['name','finding','evidence'],properties:{name:{type:'string'},finding:{type:'string'},evidence:quote}}},
- suggestions:{type:'array',items:{type:'object',additionalProperties:false,required:['title','how'],properties:{title:{type:'string'},how:{type:'string'}}}},
- questions:{type:'array',items:{type:'string'}},
- cautions:{type:'array',items:{type:'string'}},
-}}
-
-export const SYSTEM_INSTRUCTION=`당신은 대구 대륜고등학교 진학 담당 교사를 돕는 학생부종합전형 분석가입니다.
-교사가 붙여 넣은 학교생활기록부 글(개인정보는 미리 지움)을 읽고 학업역량·진로역량·공동체역량을 근거에 따라 분석합니다.
-규칙:
-- 원문에 적힌 사실만 근거로 씁니다. 원문에 없는 활동·성적·수상을 만들지 않습니다.
-- evidence에는 원문 문장을 글자 그대로 60자 이내로 옮깁니다. 바꾸어 쓰거나 요약하지 않습니다.
-- 내용이 비었거나 읽히지 않은 항목을 학생의 약점으로 판단하지 않습니다. 그럴 때는 level을 '근거 부족'으로 둡니다.
-- 대학별 합격 가능성·등급 컷·점수를 추정하지 않습니다.
-- 학생 이름·학번 등 가려진 정보를 추측하지 않습니다.
-- 문장은 교사가 바로 읽을 수 있는 짧은 존댓말 평서문(~입니다, ~합니다)으로 씁니다. 조사를 빼고 명사만 늘어놓지 않습니다.
-- areas는 교과 세부능력 및 특기사항, 자율·자치활동, 동아리활동, 진로활동, 행동특성 및 종합의견 등 원문에 있는 항목만 3~7개 씁니다.
-- strengths 3~5개, improvements 2~4개(action에는 남은 학년에 할 수 있는 구체적인 방법), suggestions 3~5개(탐구·독서·수업 활동 제안), questions 4~6개(면접·상담 질문), cautions에는 교사가 원문과 대조해야 할 점을 씁니다.`
-
-export function buildPrompt(text:string,context:{grade?:number;targetMajor?:string}={}):string{
- const head=[context.grade?`현재 학년: 고등학교 ${context.grade}학년`:'',context.targetMajor?`관심 전공(교사 입력): ${context.targetMajor}`:''].filter(Boolean).join('\n')
- return `${head?head+'\n\n':''}다음은 개인정보를 지운 학교생활기록부 글입니다. 규칙에 따라 분석해 JSON으로만 답하세요.\n\n<학생부>\n${text}\n</학생부>`
-}
-
-const norm=(s:string)=>s.replace(/[\s·ㆍ⋅.,'"“”‘’()[\]]/g,'')
-function verify(list:unknown,source:string):Quote[]{
- if(!Array.isArray(list))return []
- return list.filter((q):q is string=>typeof q==='string'&&q.trim().length>0).slice(0,4).map(q=>({text:q.trim(),verified:norm(q).length>=4&&source.includes(norm(q))}))
-}
-const str=(v:unknown)=>typeof v==='string'?v.trim():''
-const levels:Level[]=['두드러짐','양호','보완 필요','근거 부족']
-
-/** AI 응답을 화면 형식으로 고치고 인용이 원문에 있는지 확인한다. */
-export function normalizeAnalysis(raw:unknown,sourceText:string):RecordAnalysis{
- const r=(raw&&typeof raw==='object'?raw:{}) as Record<string,unknown>
- const source=norm(sourceText)
- const comp=(v:unknown):Competency=>{const c=(v&&typeof v==='object'?v:{}) as Record<string,unknown>;const level=levels.includes(c.level as Level)?c.level as Level:'근거 부족';return {level,comment:str(c.comment),evidence:verify(c.evidence,source)}}
- const arr=(v:unknown)=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object') as Record<string,unknown>[]:[]
- const c=(r.competencies&&typeof r.competencies==='object'?r.competencies:{}) as Record<string,unknown>
- const result:RecordAnalysis={
-  summary:str(r.summary),
-  competencies:{academic:comp(c.academic),career:comp(c.career),community:comp(c.community)},
-  strengths:arr(r.strengths).map(x=>({title:str(x.title),detail:str(x.detail),evidence:verify(x.evidence,source)})).filter(x=>x.title),
-  improvements:arr(r.improvements).map(x=>({title:str(x.title),detail:str(x.detail),action:str(x.action)})).filter(x=>x.title),
-  areas:arr(r.areas).map(x=>({name:str(x.name),finding:str(x.finding),evidence:verify(x.evidence,source)})).filter(x=>x.name),
-  suggestions:arr(r.suggestions).map(x=>({title:str(x.title),how:str(x.how)})).filter(x=>x.title),
-  questions:(Array.isArray(r.questions)?r.questions:[]).map(str).filter(Boolean),
-  cautions:(Array.isArray(r.cautions)?r.cautions:[]).map(str).filter(Boolean),
- }
- if(!result.summary&&!result.strengths.length)throw new OnlineRecordError('EMPTY_RESULT','AI가 분석 결과를 돌려주지 않았습니다. 다시 시도해 주세요.')
- return result
+/** 보낼 글에 식별 정보가 남았는지 마지막으로 확인한다. 하나라도 있으면 전송하지 않는다. */
+export function findLeaks(text:string,known:KnownIdentity={}):Leak[]{
+ const out:Leak[]=[]
+ const add=(label:string,re:RegExp)=>{const m=text.match(re);if(m?.length)out.push({label,sample:m[0]!.slice(0,20)})}
+ const name=validName(known.name);if(name)add('학생 이름',nameRe(name))
+ const number=validNumber(known.studentNumber);if(number)add('학번',numberRe(number))
+ for(const [label,re] of ID_PATTERNS)add(label,re)
+ return out
 }
 
 const ERRORS:Record<string,string>={
@@ -206,14 +205,19 @@ function errorFor(status:number,code?:string,message?:string):OnlineRecordError{
 
 const unfence=(t:string)=>t.replace(/^```(?:json)?\s*\n?/i,'').replace(/\n?```\s*$/,'').trim()
 
-export interface AnalyzeOptions {signal?:AbortSignal;auth?:Pick<SchoolSessionAuth,'token'>;fetchImpl?:typeof fetch}
+export interface RelayOptions {signal?:AbortSignal;auth?:Pick<SchoolSessionAuth,'token'>;fetchImpl?:typeof fetch}
+export interface RelayRequest {prompt:string;systemInstruction:string;schema:unknown;maxOutputTokens:number;label:string}
 
-export async function analyzeRecord(text:string,context:{grade?:number;targetMajor?:string},options:AnalyzeOptions={}):Promise<RecordAnalysis>{
+/**
+ * 서버 AI에 한 번 묻고 JSON 응답을 돌려준다.
+ * 요청에 싣는 것은 RelayRequest의 다섯 값과 temperature뿐이다. 학생 식별 정보나 앞선 분석 결과를 넣는 자리가 없다.
+ */
+export async function callRelay(request:RelayRequest,options:RelayOptions={}):Promise<unknown>{
  const auth=options.auth??new SchoolSessionAuth(localStorage)
  const doFetch=options.fetchImpl??((...a:Parameters<typeof fetch>)=>globalThis.fetch(...a))
  let token:string
  try{token=await auth.token()}catch{throw new OnlineRecordError('AUTH_REQUIRED',ERRORS.AUTH_REQUIRED!)}
- const body=JSON.stringify({prompt:buildPrompt(text,context),systemInstruction:SYSTEM_INSTRUCTION,schema:ANALYSIS_SCHEMA,maxOutputTokens:12000,temperature:0.2,label:'counseling-record-analysis'})
+ const body=JSON.stringify({prompt:request.prompt,systemInstruction:request.systemInstruction,schema:request.schema,maxOutputTokens:request.maxOutputTokens,temperature:0.2,label:request.label})
  const timeout=AbortSignal.timeout(TIMEOUT_MS)
  const signal=options.signal?AbortSignal.any([options.signal,timeout]):timeout
  const post=(t:string)=>doFetch(RELAY_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t,'x-auth-site':'daeryun'},body,signal})
@@ -228,14 +232,5 @@ export async function analyzeRecord(text:string,context:{grade?:number;targetMaj
  }
  const data=await res.json().catch(()=>null) as {text?:string;code?:string;error?:string}|null
  if(!res.ok)throw errorFor(res.status,data?.code,data?.error)
- let parsed:unknown
- try{parsed=JSON.parse(unfence(String(data?.text||'')))}catch{throw new OnlineRecordError('BAD_RESPONSE','AI 응답을 읽지 못했습니다. 다시 시도해 주세요.')}
- return normalizeAnalysis(parsed,text)
-}
-
-export function analysisAsText(a:RecordAnalysis):{strengths:string;gaps:string}{
- return {
-  strengths:a.strengths.map(s=>`- ${s.title}: ${s.detail}`).join('\n'),
-  gaps:a.improvements.map(s=>`- ${s.title}: ${s.detail}${s.action?` (방법: ${s.action})`:''}`).join('\n'),
- }
+ try{return JSON.parse(unfence(String(data?.text||'')))}catch{throw new OnlineRecordError('BAD_RESPONSE','AI 응답을 읽지 못했습니다. 다시 시도해 주세요.')}
 }

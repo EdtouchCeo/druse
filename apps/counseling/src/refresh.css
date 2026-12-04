@@ -156,6 +156,55 @@ body{background:var(--page)}
 .or-local p{font-size:14px;margin:8px 0 10px;color:#475569}
 .online-record .hidden{display:none}
 
+/* 학생부 분석: 보낼 글 확인·보관함·종합 보고서 */
+.or-notice{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--radius-md);background:var(--green-soft);color:#166242;border:1px solid #bfe5d1;font-weight:600}
+.or-notice span{flex:1}
+.or-pick-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:6px}
+.or-pick-actions .primary{margin-top:0}
+.or-pick-actions .secondary{min-height:48px}
+.or-send h3{font-size:17px;margin-bottom:4px}
+.or-sendtext{max-height:420px;overflow:auto;margin:10px 0;padding:14px 16px;border-radius:10px;background:#f8fafc;border:1px solid #b9c7dd;font-size:14.5px;line-height:1.75;white-space:pre-wrap;word-break:break-all;font-family:inherit;color:#1e293b}
+.or-sendtext:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.or-mask{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.or-mask-input{display:flex;flex-direction:column;gap:4px;margin:0;font-size:13.5px;font-weight:600;min-width:180px;flex:0 1 240px}
+.or-masked{margin-top:10px}
+.or-masked li{display:inline-flex;align-items:center;gap:4px;background:var(--gold-soft);border-color:#f2d9a6;color:#8a5a00}
+.or-masked li button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.or-masked li button:hover{background:rgba(0,0,0,.08)}
+.or-leak{align-items:flex-start}
+.or-report-head{display:flex;flex-direction:column;gap:14px}
+.or-report-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.or-report-meta strong{font-size:20px}
+.or-report-meta small{font-size:14px;color:#475569}
+.or-saved-pick{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600}
+.or-saved-pick select{min-height:40px}
+.or-kept{padding:4px 12px;border-radius:999px;background:var(--green-soft);color:#166242;font-size:13px;font-weight:700}
+.or-kept.off{background:var(--gold-soft);color:#8a5a00}
+.or-identity{display:flex;align-items:center;gap:8px;margin:0 0 0 6px;font-size:14.5px}
+.or-partial{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--radius-md);background:var(--gold-soft);border:1px dashed #d9a441;color:#6b4300;font-weight:600;font-size:14.5px}
+.or-partial span{flex:1;min-width:200px}
+.or-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.or-tabs button{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#334155;font-size:14.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.or-tabs button span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#e8eef8;color:var(--navy);font-size:12px}
+.or-tabs button.on{background:var(--navy-deep);border-color:var(--navy-deep);color:#fff}
+.or-tabs button.on span{background:var(--gold);color:var(--navy-deep)}
+.or-tabs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.or-report{--rr-fs:16.5px;padding:24px 26px}
+.or-report .rr-memo{height:auto}
+.or-keep h3{display:flex;align-items:center;gap:8px;font-size:17px;color:var(--navy);margin-bottom:6px}
+.or-keep p{font-size:15px;line-height:1.75;color:#334155;margin-bottom:12px}
+.or-danger{color:var(--danger)!important;border-color:#f5c2c2!important}
+.or-danger-fill{background:var(--danger)!important;border-color:var(--danger)!important;color:#fff!important}
+.or-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:var(--radius-md);background:var(--danger-soft);border:1px solid #f5c2c2;font-weight:600;font-size:15px}
+.or-confirm span{flex:1;min-width:220px}
+@media(max-width:760px){
+ .or-report{--rr-fs:16px;padding:16px 14px}
+ .or-report .rr-table{font-size:15px}
+ .or-sendtext{max-height:320px;font-size:14px}
+ .or-toolbar>button{flex:1 1 100%}
+ .or-identity{margin-left:0}
+}
+
 @media(max-width:1100px){
  .or-hero{grid-template-columns:auto minmax(0,1fr)}
  .or-steps{grid-column:1/-1}
