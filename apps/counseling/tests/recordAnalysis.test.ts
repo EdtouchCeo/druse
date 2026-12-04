@@ -34,6 +34,12 @@ test('rubric has ten elements in three competencies and seven behaviours',()=>{
  for(const e of ELEMENTS)assert.ok(CHUNK_SYSTEM.includes(e.label))
 })
 
+test('schemas use only single string types that the relay accepts',()=>{
+ const walk=(n:unknown):void=>{if(!n||typeof n!=='object')return;const o=n as Record<string,unknown>;if('type' in o&&typeof o.properties!=='undefined'||'type' in o&&('items' in o||'enum' in o||'description' in o))assert.ok(typeof o.type==='string'&&['object','array','string','integer','number','boolean'].includes(o.type),JSON.stringify(o.type));for(const v of Object.values(o))walk(v)}
+ walk(CHUNK_SCHEMA);walk(OVERVIEW_SCHEMA)
+ assert.ok(!/\["integer","null"\]/.test(JSON.stringify([CHUNK_SCHEMA,OVERVIEW_SCHEMA])))
+})
+
 test('splitByPages cuts on page marks without losing text',()=>{
  const text=Array.from({length:6},(_,i)=>`[${i+1}쪽]\n${'가'.repeat(40)}\n`).join('')
  const pieces=splitByPages(text,100)

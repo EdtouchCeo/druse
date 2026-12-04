@@ -69,7 +69,8 @@ export interface RecordReport {
 // ───────── 원문 나누기 ─────────
 export type PartKind='overview'|'subjects'|'creative'|'etc'|'whole'
 export interface Part {id:string;kind:PartKind;label:string;text:string}
-export const CHUNK_CHARS=60_000
+// 한 요청의 답이 중간에 끊기지 않도록 조각을 작게 잡는다. 긴 학생부는 요청 수가 늘어난다.
+export const CHUNK_CHARS=24_000
 const KIND_LABEL:Record<PartKind,string>={overview:'전체 흐름',subjects:'교과 세부능력·성적',creative:'창의적 체험활동',etc:'행동특성·출결·그 밖의 항목',whole:'학생부 전체'}
 const kindOf=(key:SectionKey):Exclude<PartKind,'overview'|'whole'>=>key==='subjects'?'subjects':key==='creative'?'creative':'etc'
 
@@ -135,7 +136,8 @@ export function checkQuotes(list:unknown,index:SourceIndex):Quote[]{
 
 // ───────── AI 요청 형식 ─────────
 const quotes={type:'array',items:{type:'string'},description:'원문에서 글자 그대로 옮긴 인용. 한 개에 100자 이내. 원문에 없는 문장은 쓰지 않는다.'}
-const grade={type:['integer','null'],description:'기록된 학년(1~3). 알 수 없으면 null'}
+// 서버는 type을 문자열 하나로만 받는다(['integer','null'] 같은 배열은 400으로 거절).
+const grade={type:'integer',description:'기록된 학년(1~3). 알 수 없으면 0'}
 const obj=(properties:Record<string,unknown>)=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties})
 const list=(properties:Record<string,unknown>)=>({type:'array',items:obj(properties)})
 export const CHUNK_SCHEMA=obj({
@@ -305,7 +307,7 @@ export async function runAnalysis(text:string,context:AnalysisContext={},options
    if(reused){outputs[i]=reused}
    else try{
     const overview=part.kind==='overview'
-    const raw=await callRelay({prompt:buildPrompt(part,context),systemInstruction:overview?OVERVIEW_SYSTEM:CHUNK_SYSTEM,schema:overview?OVERVIEW_SCHEMA:CHUNK_SCHEMA,maxOutputTokens:overview?6000:12000,label:'counseling-record-analysis'},relay)
+    const raw=await callRelay({prompt:buildPrompt(part,context),systemInstruction:overview?OVERVIEW_SYSTEM:CHUNK_SYSTEM,schema:overview?OVERVIEW_SCHEMA:CHUNK_SCHEMA,maxOutputTokens:overview?6000:16000,label:'counseling-record-analysis'},relay)
     outputs[i]=overview?{...base,overview:normalizeOverview(raw)}:{...base,chunk:normalizeChunk(raw,index)}
    }catch(e){
     const err=e instanceof OnlineRecordError?e:new OnlineRecordError('UNKNOWN','분석을 마치지 못했습니다. 다시 시도해 주세요.')
