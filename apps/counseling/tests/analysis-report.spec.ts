@@ -23,7 +23,7 @@ async function setup(page:Page,value=analysisCase()){
 
 test('stored student-record analysis produces a report without a strategy, consultation or confirmation',async({page},testInfo)=>{
  const {api,reports}=await setup(page),before=JSON.stringify(api.value)
- const reportTab=page.getByRole('button',{name:'분석·전략 보고서',exact:true})
+ const reportTab=page.getByRole('button',{name:'전략 보고서',exact:true})
  await reportTab.focus();await page.keyboard.press('Enter')
  const report=page.getByRole('article',{name:'학생부 분석 보고서 미리보기',exact:true})
  await expect(report).toBeVisible()
@@ -57,17 +57,17 @@ test('analysis report export preserves an incomplete, unsaved consultation edit'
  session.preparation={prepared_at:'2026-09-14T00:00:00Z',prepared_by:'synthetic',topic:'비공개 사전 전략',strategy:{...session.strategy!},actions:[]}
  session.consultation={status:'completed',date:'2026-09-14',student_response:'비공개 상담 반응',agreed_direction:'수업에서 확인할 기준을 함께 정함',adjustments:'',summary:''}
  const {api,reports}=await setup(page,value),before=JSON.stringify(api.value)
- await page.getByRole('button',{name:'상담·전략 수립',exact:true}).click()
+ await page.getByRole('button',{name:'전략 수립',exact:true}).click()
  await page.locator('.consultation-input>summary').click()
  await page.getByLabel('학생 반응',{exact:true}).fill('')
  await expect(page.locator('.save-state')).toHaveText('저장 전 변경 있음')
- await page.getByRole('button',{name:'분석·전략 보고서',exact:true}).click()
+ await page.getByRole('button',{name:'전략 보고서',exact:true}).click()
  await page.getByRole('button',{name:'학생부 분석 보고서',exact:true}).click()
  await expect(page.getByRole('article',{name:'학생부 분석 보고서 미리보기',exact:true})).not.toContainText('비공개')
  const pending=page.waitForEvent('download');await page.getByRole('button',{name:'학생부 분석 PDF 저장',exact:true}).click();await pending
  expect(reports).toHaveLength(1)
  expect(reports[0]!.searchParams.get('audience')).toBe('analysis')
- await page.getByRole('button',{name:'상담·전략 수립',exact:true}).click()
+ await page.getByRole('button',{name:'전략 수립',exact:true}).click()
  await page.locator('.consultation-input>summary').click()
  await expect(page.getByLabel('학생 반응',{exact:true})).toHaveValue('')
  await expect(page.locator('.save-state')).toHaveText('저장 전 변경 있음')
@@ -80,7 +80,7 @@ for(const hasRecord of [false,true])test(`missing analysis directs the teacher t
  const value=analysisCase();value.sessions[0]!.analysis=null
  if(!hasRecord)value.sessions[0]!.record=null
  const {api,reports}=await setup(page,value)
- await page.getByRole('button',{name:'분석·전략 보고서',exact:true}).click()
+ await page.getByRole('button',{name:'전략 보고서',exact:true}).click()
  await expect(page.getByRole('article',{name:'학생부 분석 보고서 미리보기',exact:true})).toHaveCount(0)
  await expect(page.getByRole('button',{name:'학생부 분석 PDF 저장',exact:true}).and(page.locator(':enabled'))).toHaveCount(0)
  const action=page.getByRole('button',{name:hasRecord?'학생부 분석으로 이동':'학생부 PDF 불러오기',exact:true})
@@ -94,7 +94,7 @@ for(const hasRecord of [false,true])test(`missing analysis directs the teacher t
 for(const sourceHash of [undefined,'another-record'])test(`analysis with ${sourceHash?'a mismatched':'no'} source hash requires fresh analysis`,async({page})=>{
  const value=analysisCase();value.sessions[0]!.analysis!.record_sha256=sourceHash
  const {api,reports}=await setup(page,value)
- await page.getByRole('button',{name:'분석·전략 보고서',exact:true}).click()
+ await page.getByRole('button',{name:'전략 보고서',exact:true}).click()
  await expect(page.getByRole('article',{name:'학생부 분석 보고서 미리보기',exact:true})).toHaveCount(0)
  await expect(page.getByRole('button',{name:'학생부 분석 PDF 저장',exact:true}).and(page.locator(':enabled'))).toHaveCount(0)
  await expect(page.getByText(sourceHash?'현재 학생부와 분석 자료가 다릅니다. 학생부를 다시 분석해 주세요.':'분석의 원본 연결 정보가 없습니다. 학생부를 다시 분석해 주세요.',{exact:true})).toBeVisible()
@@ -121,7 +121,7 @@ test('area findings keep quotations visible and task details in a table on deskt
  for(const text of ['비교 기준을 표시한 활동지','근거와 설명의 연결 확인','서로 다른 설명에 피드백 제공'])await expect(table).toContainText(text)
  await table.getByRole('button',{name:'탐구·준비 방향에 담기',exact:true}).click()
  await expect(page.getByLabel('탐구 계획',{exact:true})).toHaveValue(/산출물: 비교 기준을 표시한 활동지/)
- await page.getByRole('button',{name:'자료·분석',exact:true}).click()
+ await page.getByRole('button',{name:'전략 수립',exact:true}).click();await page.getByRole('button',{name:/^학생 추가 정보 입력/}).click()
  await page.getByRole('button',{name:'학생부 상세 분석',exact:true}).click()
  for(const width of [1440,390,320]){
   await page.setViewportSize({width,height:900})
@@ -141,7 +141,7 @@ for(const material of ['profile','strategy','record'] as const)test(`a ${materia
  if(material==='record')session.record=analysisCase().sessions[0]!.record
  const {api,reports}=await setup(page,value),before=JSON.stringify(api.value)
  await page.getByRole('button',{name:'현재 자료로 보고서 보기',exact:true}).click()
- await expect(page.getByRole('button',{name:'분석·전략 보고서',exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name:'전략 보고서',exact:true})).toBeVisible()
  const button=page.getByRole('region',{name:'보고서 PDF 다운로드'}).getByRole('button',{name:'현재 자료·전략 PDF 다운로드',exact:true})
  await expect(button).toBeEnabled()
  const pending=page.waitForEvent('download');await button.click()

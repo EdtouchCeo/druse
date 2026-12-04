@@ -191,6 +191,10 @@ body{background:var(--page)}
 .or-tabs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .or-report{--rr-fs:16.5px;padding:24px 26px}
 .or-report .rr-memo{height:auto}
+.or-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border-left:4px solid var(--navy)}
+.or-next>div{flex:1;min-width:240px}
+.or-next h3{font-size:17px;color:var(--navy);margin-bottom:4px}
+.or-next p{font-size:15px;line-height:1.75;color:#334155;margin:0}
 .or-keep h3{display:flex;align-items:center;gap:8px;font-size:17px;color:var(--navy);margin-bottom:6px}
 .or-keep p{font-size:15px;line-height:1.75;color:#334155;margin-bottom:12px}
 .or-danger{color:var(--danger)!important;border-color:#f5c2c2!important}

@@ -64,7 +64,7 @@ async function actionApi(page:Page,options:{mode?:'local'|'online';role?:'teache
 
 function card(page:Page,identity:string){return page.locator('.case-card').filter({has:page.locator('button.case-item').filter({hasText:identity})})}
 async function makeDirty(page:Page){
- await page.getByRole('button',{name:'상담·전략 수립',exact:true}).click()
+ await page.getByRole('button',{name:'전략 수립',exact:true}).click()
  await page.getByLabel('교과 계획',{exact:true}).fill(unsavedPlan)
  await expect(page.locator('.save-state')).toHaveText('저장 전 변경 있음')
 }

@@ -6,6 +6,11 @@ import {ELEMENTS,BEHAVIORS,splitByPages,planParts,indexSource,checkQuotes,normal
 import {RecordStore,toFile,fromFile,currentOwner,fileStem,FILE_FORMAT} from '../src/lib/recordStore'
 import {buildReportHtml,reportSections,unverifiedQuotes} from '../src/lib/recordReport'
 import {ADMISSION_SCHEMA,ADMISSION_SYSTEM,CATALOG_TEXT,UNIVERSITIES,normalizeAdvice} from '../src/lib/admissionAdvice'
+import {STRATEGY_SCHEMA,STRATEGY_KEYS,FIELD_CHARS,normalizeStrategyDraft,fillStrategy,isStrategyDraft} from '../src/lib/strategyDraft'
+import {emptyStrategy} from '../src/lib/model'
+
+// 전략 초안 응답: 아홉 항목과 제목
+const STRATEGY_OUT={topic:'환경 자료 분석에서 수질 정화 탐구로',...Object.fromEntries(STRATEGY_KEYS.map(key=>[key,`${key} 초안입니다.`]))}
 
 // 진학 정보 응답: 목록에 있는 전형 둘, 같은 대학 세 번째(버림), 목록에 없는 전형(버림), 분야가 틀린 항목(버림)
 const ADVICE={interest:'환경 자료를 수학으로 분석하는 데 관심이 이어집니다.',picks:[
@@ -47,8 +52,8 @@ test('rubric has ten elements in three competencies and seven behaviours',()=>{
 
 test('schemas use only single string types that the relay accepts',()=>{
  const walk=(n:unknown):void=>{if(!n||typeof n!=='object')return;const o=n as Record<string,unknown>;if('type' in o&&typeof o.properties!=='undefined'||'type' in o&&('items' in o||'enum' in o||'description' in o))assert.ok(typeof o.type==='string'&&['object','array','string','integer','number','boolean'].includes(o.type),JSON.stringify(o.type));for(const v of Object.values(o))walk(v)}
- walk(CHUNK_SCHEMA);walk(OVERVIEW_SCHEMA);walk(ADMISSION_SCHEMA)
- assert.ok(!/\["integer","null"\]/.test(JSON.stringify([CHUNK_SCHEMA,OVERVIEW_SCHEMA,ADMISSION_SCHEMA])))
+ walk(CHUNK_SCHEMA);walk(OVERVIEW_SCHEMA);walk(ADMISSION_SCHEMA);walk(STRATEGY_SCHEMA)
+ assert.ok(!/\["integer","null"\]/.test(JSON.stringify([CHUNK_SCHEMA,OVERVIEW_SCHEMA,ADMISSION_SCHEMA,STRATEGY_SCHEMA])))
 })
 
 test('splitByPages cuts on page marks without losing text',()=>{
@@ -60,9 +65,9 @@ test('splitByPages cuts on page marks without losing text',()=>{
  assert.deepEqual(splitByPages('짧은 글',100),['짧은 글'])
 })
 
-test('planParts makes one overview, grouped parts and one admissions part; falls back to the whole text',()=>{
- assert.deepEqual(planParts(SOURCE).map(p=>p.id),['overview','subjects','creative','etc','admissions'])
- assert.deepEqual(planParts('[1쪽]\n제목이 없는 글이 서른 자를 넘도록 충분히 길게 적혀 있는 학생부 본문입니다.').map(p=>p.id),['overview','whole','admissions'])
+test('planParts makes one overview, grouped parts, one admissions part and one strategy part; falls back to the whole text',()=>{
+ assert.deepEqual(planParts(SOURCE).map(p=>p.id),['overview','subjects','creative','etc','admissions','strategy'])
+ assert.deepEqual(planParts('[1쪽]\n제목이 없는 글이 서른 자를 넘도록 충분히 길게 적혀 있는 학생부 본문입니다.').map(p=>p.id),['overview','whole','admissions','strategy'])
 })
 
 test('checkQuotes verifies quotes and finds their page and section',()=>{
@@ -90,20 +95,20 @@ async function analyze(fail?:string){
   seen.push({url:String(url),init:init!})
   const body=JSON.parse(String(init!.body))
   if(fail&&body.prompt.includes(fail))return reply({},500)
-  return reply({text:JSON.stringify(body.schema.properties.picks?ADVICE:body.prompt.includes('학교생활기록부 글 전체')?OVERVIEW:chunkFor(body.prompt))})
+  return reply({text:JSON.stringify(body.schema.properties.picks?ADVICE:body.schema.properties.student_message?STRATEGY_OUT:body.prompt.includes('학교생활기록부 글 전체')?OVERVIEW:chunkFor(body.prompt))})
  }})
  return {seen,...result}
 }
 
 test('every AI request goes to the relay and carries only redacted source text, never analysis results',async()=>{
  const {seen,report}=await analyze()
- assert.equal(seen.length,5)
+ assert.equal(seen.length,6)
  const resultTexts=['자료를 모아 관계를 분석했습니다.','발표를 이끌었습니다.','환경 주제를 수학과 과학으로 이어 탐구했습니다.','회귀식을 고른 이유는 무엇인가요?','후속 탐구']
  for(const call of seen){
   assert.equal(call.url,RELAY_URL)
   const body=JSON.parse(String(call.init.body))
   assert.deepEqual(Object.keys(body).sort(),['label','maxOutputTokens','prompt','schema','systemInstruction','temperature'])
-  assert.ok([CHUNK_SCHEMA,OVERVIEW_SCHEMA,ADMISSION_SCHEMA].some(s=>JSON.stringify(s)===JSON.stringify(body.schema)))
+  assert.ok([CHUNK_SCHEMA,OVERVIEW_SCHEMA,ADMISSION_SCHEMA,STRATEGY_SCHEMA].some(s=>JSON.stringify(s)===JSON.stringify(body.schema)))
   // 대학·전형 목록은 고정된 지시문에만 싣고, 요청 본문에는 넣지 않는다.
   assert.equal(body.systemInstruction.includes(CATALOG_TEXT),body.systemInstruction===ADMISSION_SYSTEM);assert.ok(!body.prompt.includes('■ knu'))
   const m=/<학생부>\n([\s\S]*)\n<\/학생부>/.exec(body.prompt)
@@ -190,12 +195,12 @@ test('admission advice keeps only catalogued routes and fields, two per universi
  assert.deepEqual(advice.picks.map(p=>[p.university,p.field,p.tier,p.unit]),[['dgist','environment','now','기초학부'],['knu','statistics','now',''],['knu','environment','effort','']])
  assert.deepEqual(normalizeAdvice(null),{interest:'',picks:[],cautions:[]})
  const {report}=await analyze()
- assert.deepEqual(report.admissions,advice);assert.equal(report.parts.at(-1)!.id,'admissions')
+ assert.deepEqual(report.admissions,advice);assert.deepEqual(report.parts.slice(-2).map(p=>p.id),['admissions','strategy'])
  const failed=await analyze('■ 없는 문자열')
  assert.ok(failed.report.admissions)
  // 진학 정보만 실패해도 나머지 보고서는 나오고, 그 부분만 다시 부를 수 있다.
  let n=0
- const partial=await runAnalysis(SOURCE,{},{auth,fetchImpl:async(_u,init)=>{const body=JSON.parse(String(init!.body));if(body.schema.properties.picks)return reply({},500);return reply({text:JSON.stringify(body.prompt.includes('학교생활기록부 글 전체')?OVERVIEW:chunkFor(body.prompt))})}})
+ const partial=await runAnalysis(SOURCE,{},{auth,fetchImpl:async(_u,init)=>{const body=JSON.parse(String(init!.body));if(body.schema.properties.picks)return reply({},500);return reply({text:JSON.stringify(body.schema.properties.student_message?STRATEGY_OUT:body.prompt.includes('학교생활기록부 글 전체')?OVERVIEW:chunkFor(body.prompt))})}})
  assert.equal(partial.report.admissions,undefined);assert.deepEqual(partial.report.parts.filter(p=>p.state==='failed').map(p=>p.id),['admissions'])
  const html=reportSections({studentNumber:'1',studentName:'',grade:2,targetMajor:'',createdAt:'',report:partial.report}).find(s=>s.id==='admissions')!.html
  assert.ok(html.includes('진학 정보를 만들지 못했습니다'))
@@ -204,6 +209,29 @@ test('admission advice keeps only catalogued routes and fields, two per universi
  // 진학 정보가 생기기 전에 저장한 결과도 그대로 열린다.
  const {admissions:_,...old}=report
  assert.ok(isRecordReport(old));assert.ok(isRecordReport(report));assert.ok(!isRecordReport({...report,admissions:{picks:'x'}}))
+})
+
+test('strategy draft is written from the record alone, kept with the report, and fills only what the teacher allows',async()=>{
+ const {report,seen}=await analyze()
+ assert.equal(report.strategy!.topic,STRATEGY_OUT.topic)
+ for(const key of STRATEGY_KEYS)assert.equal(report.strategy!.strategy[key],`${key} 초안입니다.`)
+ // 전략 초안 요청도 가린 학생부 글만 싣는다(학생 기본자료·상담·분석 결과 없음).
+ const call=seen.map(c=>JSON.parse(String(c.init.body))).find(b=>b.schema.properties.student_message)!
+ assert.ok(/<학생부>\n[\s\S]*\n<\/학생부>/.test(call.prompt));assert.ok(!call.prompt.includes('자료를 모아 관계를 분석했습니다.'))
+ assert.equal(normalizeStrategyDraft({topic:'x'}),null);assert.equal(normalizeStrategyDraft(null),null)
+ assert.equal(normalizeStrategyDraft({strengths:'가'.repeat(FIELD_CHARS+50)})!.strategy.strengths.length,FIELD_CHARS)
+ assert.ok(isStrategyDraft(report.strategy));assert.ok(!isStrategyDraft({topic:'t',strategy:{strengths:1}}))
+ // 빈 항목만 채우고, 교사가 허락할 때에만 쓴 내용을 바꾼다.
+ const mine={...emptyStrategy(),strengths:'교사가 쓴 강점'}
+ const kept=fillStrategy(mine,report.strategy!.strategy)
+ assert.equal(kept.strategy.strengths,'교사가 쓴 강점');assert.equal(kept.filled,8)
+ const replaced=fillStrategy(mine,report.strategy!.strategy,true)
+ assert.equal(replaced.strategy.strengths,'strengths 초안입니다.');assert.equal(replaced.filled,9)
+ // 초안이 비어 오면 그 부분만 실패로 남고 보고서는 나온다.
+ const empty=await runAnalysis(SOURCE,{},{auth,fetchImpl:async(_u,init)=>{const body=JSON.parse(String(init!.body));return reply({text:JSON.stringify(body.schema.properties.picks?ADVICE:body.schema.properties.student_message?{topic:''}:body.prompt.includes('학교생활기록부 글 전체')?OVERVIEW:chunkFor(body.prompt))})}})
+ assert.equal(empty.report.strategy,undefined);assert.deepEqual(empty.report.parts.filter(p=>p.state==='failed').map(p=>p.id),['strategy'])
+ const {strategy:_,...old}=report
+ assert.ok(isRecordReport(old));assert.ok(!isRecordReport({...report,strategy:{topic:1}}))
 })
 
 test('report shows ten sections in order, escapes text, and can hide identity',async()=>{

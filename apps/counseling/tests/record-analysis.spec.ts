@@ -74,7 +74,8 @@ const ADVICE_OUT={interest:'환경 문제를 자료와 실험으로 설명하려
  {university:'knu',route:'knu-general',field:'environment',unit:'',tier:'현재',fit:'하천 수질 측정과 응집제 실험 기록이 환경공학과 맞습니다.',prepare:'화학 탐구를 3학년 과목에서 이어 갑니다.',check:'모집단위별 수능최저 적용 여부를 확인합니다.'},
  {university:'dgist',route:'DGIST-S01',field:'environment',unit:'기초학부',tier:'보완',fit:'자료 분석과 실험 재측정 기록이 있습니다.',prepare:'수학·과학 심화 과목의 탐구 기록을 더 쌓습니다.',check:'서류 100% 전형이므로 학생부 기록을 다시 확인합니다.'},
 ],cautions:[]}
-const answer=(prompt:string,schema?:{properties?:Record<string,unknown>})=>schema?.properties?.picks?ADVICE_OUT:prompt.includes('학교생활기록부 글 전체')?OVERVIEW_OUT:prompt.includes("'교과 세부능력·성적' 부분")?SUBJECTS_OUT:prompt.includes("'창의적 체험활동' 부분")?CREATIVE_OUT:ETC_OUT
+const STRATEGY_OUT={topic:'환경 자료 분석에서 수질 정화 탐구로',target_major:'환경공학(탐색 중)',target_path:'수질 문제를 자료와 실험으로 설명하는 방향을 이어 갑니다.',strengths:'1학년 공통수학1에서 회귀식으로 자료를 분석했습니다.',gaps:'발표 준비 일정을 스스로 세우는 연습이 필요합니다.',subject_plan:'과목: 화학 관련 선택과목(학교 개설·이수 조건 확인)\n핵심 개념: 반응 속도',inquiry_plan:'주제: 응집제 농도와 탁도\n핵심 질문: 농도에 따라 탁도는 어떻게 달라지는가',activity_plan:'영역: 동아리활동\n준비 방향: 같은 지점을 다시 측정합니다.',semester_plan:'단계: 2학년 2학기\n탐구 질문: 수질 정화의 원리',student_message:'먼저 준비할 것\n- 측정 기록을 다시 읽어 봅니다.'}
+const answer=(prompt:string,schema?:{properties?:Record<string,unknown>})=>schema?.properties?.student_message?STRATEGY_OUT:schema?.properties?.picks?ADVICE_OUT:prompt.includes('학교생활기록부 글 전체')?OVERVIEW_OUT:prompt.includes("'교과 세부능력·성적' 부분")?SUBJECTS_OUT:prompt.includes("'창의적 체험활동' 부분")?CREATIVE_OUT:ETC_OUT
 
 const freshCase=():CounselingCase=>({schema_version:1,id:'cloud-case',revision:1,privacy:'standard',created_at:'2026-09-11',updated_at:'2026-09-11',origin:'teacher',student:{student_id:'assigned-student',student_number:'10101',academic_year:2026,school_stage:'high',grade:2,name:'합성학생'},teacher:{display_name:'합성교사'},current_session_id:'cloud-session',sessions:[{id:'cloud-session',date:'2026-09-11',topic:'질문 정하기',student_question:'',context:'',evidence_notes:'',teacher_opinion:'',actions:[],next_date:'',record:null,analysis:null,review:null,confirmed:null,workflow_version:2,strategy:{...emptyStrategy(),target_major:'환경공학'}} as CounselingCase['sessions'][number]]})
 
@@ -111,8 +112,7 @@ async function recordPdf(page:Page){
 }
 async function openTool(page:Page){
  await page.goto('https://counseling.test:5178/counseling/')
- await page.getByRole('button',{name:'자료·분석',exact:true}).click()
- await page.getByRole('button',{name:'학생부 PDF 분석',exact:true}).click()
+ await page.getByRole('button',{name:'학생부 분석',exact:true}).click()
  await expect(page.getByRole('heading',{name:'학생부 PDF 분석',exact:true})).toBeVisible()
 }
 const RESULT_TEXTS=['공공 자료를 모아 분석하고 한계를 스스로 밝히는 과정','환경 문제를 자료로 설명하려는 관심','발표 준비 일정을 어떻게 세우고 있나요','수질 탐구를 통계로 잇기']
@@ -145,7 +145,7 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  await expect(page.getByRole('navigation',{name:'보고서 차례'})).toBeVisible({timeout:30000})
 
  // AI 요청: 주소·머리글·본문 필드가 정해진 것뿐이고, 본문은 보낸 글의 줄로만 이루어진다.
- expect(api.relay.length).toBe(5)
+ expect(api.relay.length).toBe(6)
  const sentLines=new Set(sent.split('\n').map(l=>l.trim()))
  for(const call of api.relay){
   expect(Object.keys(call.body).sort()).toEqual(['label','maxOutputTokens','prompt','schema','systemInstruction','temperature'])
@@ -165,12 +165,12 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  const tabs=page.getByRole('navigation',{name:'보고서 차례'}).getByRole('button')
  await expect(tabs).toHaveText(['1한 장 요약','2역량별 상세','3학년별 흐름','4과목별 세특','5비교과 활동','6이수 과목','7진학 정보','8남은 학기 제안','9상담 질문지','10원문 대조'])
  await expect(page.getByText('이 브라우저에 보관됨')).toBeVisible()
- await expect(page.getByRole('button',{name:/전략에 넣기/})).toHaveCount(0)
+ await expect(page.getByRole('button',{name:'전략 초안 가져가기'})).toBeEnabled()
  const report=page.locator('.or-report')
  await expect(report.locator('.rr-matrix').getByRole('row',{name:/탐구력/})).toContainText('두드러짐')
  await expect(report.locator('.rr-matrix').getByRole('row',{name:/나눔과 배려/})).toContainText('양호')
  await expect(report.getByRole('columnheader',{name:'상담에서 먼저 다룰 것'})).toBeVisible()
- const names=['summary','elements','flow','subjects','activities','courses','plan','questions','verify']
+ const names=['summary','elements','flow','subjects','activities','courses','admissions','plan','questions','verify']
  for(const [i,name] of names.entries()){await tabs.nth(i).click();await page.screenshot({path:path.join(OUT,`2-${i+1}-${name}-desktop.png`),fullPage:true})}
  await tabs.nth(1).click();await expect(report.getByText('3쪽 · 교과학습발달상황').first()).toBeVisible();await expect(report.getByText('원문 대조 필요')).toBeVisible()
  await tabs.nth(6).click();await expect(report.locator('.rr-pick h4').first()).toContainText('경북대학교');await expect(report.getByText('현재 기록으로 지원을 검토할 수 있는 대학·학과')).toBeVisible()
@@ -213,7 +213,22 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  await page.getByLabel('학생부 분석 백업 파일').setInputFiles(backupPath)
  await expect(page.getByText('백업 파일을 이 브라우저에 불러왔습니다.')).toBeVisible()
  await expect(page.locator('.or-report').locator('.rr-matrix').getByRole('row',{name:/탐구력/})).toContainText('두드러짐')
- expect(api.relay.length).toBe(5)
+ expect(api.relay.length).toBe(6)
+ for(const call of api.server)for(const t of RESULT_TEXTS)expect(call.body,call.path).not.toContain(t)
+
+ // 다음 단계: 학생부만으로 쓴 전략 초안을 전략 수립으로 가져간다. 학생 기본자료나 상담 입력 없이 아홉 항목이 채워진다.
+ // 이미 적어 둔 목표 전공은 그대로 두고(바꿀지 묻는 창은 취소), 빈 여덟 항목만 채운다.
+ page.once('dialog',dialog=>void dialog.dismiss())
+ await page.getByRole('button',{name:'전략 초안 가져가기'}).click()
+ await expect(page.getByText('학생부 분석의 전략 초안으로 8개 항목을 채웠습니다.')).toBeVisible()
+ await expect(page.getByLabel('목표 전공',{exact:true})).toHaveValue('환경공학')
+ await expect(page.getByRole('navigation',{name:'전략 작업'}).getByRole('button',{name:/전략 수립/})).toHaveClass(/active/)
+ await expect(page.getByRole('heading',{name:'학생부 분석을 바탕으로 학습·진로 전략 수립'})).toBeVisible()
+ await expect(page.getByLabel('강점',{exact:true})).toHaveValue(/회귀식으로 자료를 분석했습니다/)
+ // 가져간 전략은 저장할 때 학교 서버로 가지만, 분석 보고서의 문장은 가지 않는다.
+ const before2=api.server.length
+ await page.getByRole('button',{name:'저장',exact:true}).click()
+ await expect.poll(()=>api.server.slice(before2).some(c=>c.method==='PUT'&&c.body.includes('회귀식으로 자료를 분석했습니다'))).toBe(true)
  for(const call of api.server)for(const t of RESULT_TEXTS)expect(call.body,call.path).not.toContain(t)
 })
 

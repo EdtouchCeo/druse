@@ -4,11 +4,12 @@
  * 처리 경계
  * - AI에는 개인정보를 지운 학생부 글(조각)만 보낸다. 요청마다 원문 조각 하나와 고정된 지시문·응답 형식만 싣는다.
  * - 한 번 받은 분석 결과는 다음 AI 요청에 넣지 않는다. 부분 결과를 합치는 일(요소별 판정, 상담 우선순위)은 이 파일의 코드가 한다.
- * - '진학 정보' 요청도 원문 전체와 고정된 지시문(대학·전형 목록)만 싣는다(admissionAdvice.ts).
+ * - '진학 정보'와 '전략 초안' 요청도 원문 전체와 고정된 지시문만 싣는다(admissionAdvice.ts, strategyDraft.ts).
  * - 점수·가중치·합격 가능성은 만들지 않는다. 기록이 없는 것을 약점으로 판단하지 않는다.
  */
 import {callRelay,segmentRecord,OnlineRecordError,PAGE_MARK,SECTION_LABELS,type RelayOptions,type SectionKey} from './onlineRecord'
 import {ADMISSION_SCHEMA,ADMISSION_SYSTEM,isAdmissionAdvice,normalizeAdvice,type AdmissionAdvice} from './admissionAdvice'
+import {STRATEGY_SCHEMA,STRATEGY_SYSTEM,isStrategyDraft,normalizeStrategyDraft,type StrategyDraft} from './strategyDraft'
 
 export type Level='두드러짐'|'양호'|'보완 필요'|'근거 부족'
 export const LEVELS:Level[]=['두드러짐','양호','보완 필요','근거 부족']
@@ -68,15 +69,17 @@ export interface RecordReport {
  parts:PartStatus[]
  /** 진학 정보. 이 단계가 생기기 전에 저장한 결과에는 없다. */
  admissions?:AdmissionAdvice
+ /** 학생부만으로 쓴 전략 초안. 교사가 전략 수립 화면으로 가져가 고친다. */
+ strategy?:StrategyDraft
 }
 
 // ───────── 원문 나누기 ─────────
-export type PartKind='overview'|'subjects'|'creative'|'etc'|'whole'|'admissions'
+export type PartKind='overview'|'subjects'|'creative'|'etc'|'whole'|'admissions'|'strategy'
 export interface Part {id:string;kind:PartKind;label:string;text:string}
 // 한 요청의 답이 중간에 끊기지 않도록 조각을 작게 잡는다. 긴 학생부는 요청 수가 늘어난다.
 export const CHUNK_CHARS=24_000
-const KIND_LABEL:Record<PartKind,string>={overview:'전체 흐름',subjects:'교과 세부능력·성적',creative:'창의적 체험활동',etc:'행동특성·출결·그 밖의 항목',whole:'학생부 전체',admissions:'진학 정보'}
-const kindOf=(key:SectionKey):Exclude<PartKind,'overview'|'whole'|'admissions'>=>key==='subjects'?'subjects':key==='creative'?'creative':'etc'
+const KIND_LABEL:Record<PartKind,string>={overview:'전체 흐름',subjects:'교과 세부능력·성적',creative:'창의적 체험활동',etc:'행동특성·출결·그 밖의 항목',whole:'학생부 전체',admissions:'진학 정보',strategy:'전략 초안'}
+const kindOf=(key:SectionKey):Exclude<PartKind,'overview'|'whole'|'admissions'|'strategy'>=>key==='subjects'?'subjects':key==='creative'?'creative':'etc'
 
 /** 긴 글을 쪽 경계에서 자른다. 한 쪽이 한도보다 길면 그 쪽은 그대로 한 조각이 된다. */
 export function splitByPages(text:string,limit=CHUNK_CHARS):string[]{
@@ -111,6 +114,8 @@ export function planParts(text:string):Part[]{
  }
  // 진학 정보는 학생부 전체를 읽고 대학·전형 목록과 견준다.
  parts.push({id:'admissions',kind:'admissions',label:KIND_LABEL.admissions,text})
+ // 전략 초안도 학생부 전체만 읽고 쓴다. 학생의 다른 자료가 없어도 전략 수립을 시작할 수 있게 한다.
+ parts.push({id:'strategy',kind:'strategy',label:KIND_LABEL.strategy,text})
  return parts
 }
 
@@ -191,7 +196,7 @@ ${RULES}
 export interface AnalysisContext {grade?:number;targetMajor?:string}
 export function buildPrompt(part:Part,context:AnalysisContext={}):string{
  const head=[context.grade?`현재 학년: 고등학교 ${context.grade}학년`:'',context.targetMajor?`관심 전공(교사 입력): ${context.targetMajor}`:''].filter(Boolean).join('\n')
- const scope=part.kind==='overview'||part.kind==='whole'||part.kind==='admissions'?'학교생활기록부 글 전체':`학교생활기록부 가운데 '${part.label}' 부분`
+ const scope=part.kind==='overview'||part.kind==='whole'||part.kind==='admissions'||part.kind==='strategy'?'학교생활기록부 글 전체':`학교생활기록부 가운데 '${part.label}' 부분`
  return `${head?head+'\n\n':''}다음은 개인정보를 지운 ${scope}입니다. 규칙에 따라 분석해 JSON으로만 답하세요.\n\n<학생부>\n${part.text}\n</학생부>`
 }
 
@@ -239,7 +244,7 @@ const uniqueBy=<T>(items:T[],key:(item:T)=>string)=>{const seen=new Set<string>(
 const verifiedFirst=(q:Quote[])=>[...q].sort((a,b)=>Number(b.verified)-Number(a.verified))
 const sortByGrade=<T extends {grade:number|null}>(items:T[])=>[...items].sort((a,b)=>(a.grade??9)-(b.grade??9))
 
-export interface PartOutput {part:Pick<Part,'id'|'kind'|'label'>;chars:number;overview?:OverviewOut;chunk?:ChunkOut;admissions?:AdmissionAdvice;error?:string}
+export interface PartOutput {part:Pick<Part,'id'|'kind'|'label'>;chars:number;overview?:OverviewOut;chunk?:ChunkOut;admissions?:AdmissionAdvice;strategy?:StrategyDraft;error?:string}
 
 /** 부분 결과를 한 보고서로 합친다. AI를 부르지 않는다. */
 export function synthesize(outputs:PartOutput[]):RecordReport{
@@ -285,6 +290,7 @@ export function synthesize(outputs:PartOutput[]):RecordReport{
   competencies,elements,subjects,activities,courses,suggestions,priorities:priorities.slice(0,5),cautions,
   parts:outputs.map(o=>({id:o.part.id,label:o.part.label,state:o.error?'failed' as const:'done' as const,message:o.error||'',chars:o.chars})),
   admissions:outputs.find(o=>o.admissions)?.admissions,
+  strategy:outputs.find(o=>o.strategy)?.strategy,
  }
 }
 
@@ -315,9 +321,13 @@ export async function runAnalysis(text:string,context:AnalysisContext={},options
    const reused=kept.get(part.id)
    if(reused){outputs[i]=reused}
    else try{
-    const overview=part.kind==='overview',advice=part.kind==='admissions'
-    const raw=await callRelay({prompt:buildPrompt(part,context),systemInstruction:advice?ADMISSION_SYSTEM:overview?OVERVIEW_SYSTEM:CHUNK_SYSTEM,schema:advice?ADMISSION_SCHEMA:overview?OVERVIEW_SCHEMA:CHUNK_SCHEMA,maxOutputTokens:overview||advice?6000:16000,label:'counseling-record-analysis'},relay)
-    outputs[i]=advice?{...base,admissions:normalizeAdvice(raw)}:overview?{...base,overview:normalizeOverview(raw)}:{...base,chunk:normalizeChunk(raw,index)}
+    const overview=part.kind==='overview',advice=part.kind==='admissions',plan=part.kind==='strategy'
+    const raw=await callRelay({prompt:buildPrompt(part,context),systemInstruction:plan?STRATEGY_SYSTEM:advice?ADMISSION_SYSTEM:overview?OVERVIEW_SYSTEM:CHUNK_SYSTEM,schema:plan?STRATEGY_SCHEMA:advice?ADMISSION_SCHEMA:overview?OVERVIEW_SCHEMA:CHUNK_SCHEMA,maxOutputTokens:overview||advice?6000:16000,label:'counseling-record-analysis'},relay)
+    if(plan){
+     const draft=normalizeStrategyDraft(raw)
+     if(!draft)throw new OnlineRecordError('EMPTY_RESULT','전략 초안을 만들지 못했습니다. 다시 시도해 주세요.')
+     outputs[i]={...base,strategy:draft}
+    }else outputs[i]=advice?{...base,admissions:normalizeAdvice(raw)}:overview?{...base,overview:normalizeOverview(raw)}:{...base,chunk:normalizeChunk(raw,index)}
    }catch(e){
     const err=e instanceof OnlineRecordError?e:new OnlineRecordError('UNKNOWN','분석을 마치지 못했습니다. 다시 시도해 주세요.')
     // 로그인·권한·취소는 다른 부분도 같은 이유로 실패하므로 바로 멈춘다.
@@ -340,5 +350,5 @@ export async function runAnalysis(text:string,context:AnalysisContext={},options
 /** 저장된 파일이나 브라우저 보관함에서 읽은 값이 이 형식인지 확인한다. */
 export function isRecordReport(value:unknown):value is RecordReport{
  const v=value as Partial<RecordReport>|null
- return !!v&&typeof v==='object'&&v.version===2&&typeof v.summary==='string'&&Array.isArray(v.elements)&&v.elements.length===ELEMENTS.length&&v.elements.every(e=>ELEMENT_IDS.includes(e?.id)&&LEVELS.includes(e?.level)&&Array.isArray(e?.evidence)&&Array.isArray(e?.comments)&&Array.isArray(e?.questions))&&['subjects','activities','courses','suggestions','priorities','cautions','parts','flows','threads'].every(k=>Array.isArray((v as Record<string,unknown>)[k]))&&!!v.competencies&&(v.admissions===undefined||isAdmissionAdvice(v.admissions))
+ return !!v&&typeof v==='object'&&v.version===2&&typeof v.summary==='string'&&Array.isArray(v.elements)&&v.elements.length===ELEMENTS.length&&v.elements.every(e=>ELEMENT_IDS.includes(e?.id)&&LEVELS.includes(e?.level)&&Array.isArray(e?.evidence)&&Array.isArray(e?.comments)&&Array.isArray(e?.questions))&&['subjects','activities','courses','suggestions','priorities','cautions','parts','flows','threads'].every(k=>Array.isArray((v as Record<string,unknown>)[k]))&&!!v.competencies&&(v.admissions===undefined||isAdmissionAdvice(v.admissions))&&(v.strategy===undefined||isStrategyDraft(v.strategy))
 }

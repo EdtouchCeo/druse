@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import {computed,onMounted,ref,shallowRef,watch} from 'vue'
-import {AlertCircle,Download,EyeOff,FileDown,FileText,FolderOpen,LoaderCircle,Printer,RotateCcw,ShieldCheck,Sparkles,Trash2,Upload,X} from 'lucide-vue-next'
+import {AlertCircle,ChevronRight,Download,EyeOff,FileDown,FileText,FolderOpen,LoaderCircle,Printer,RotateCcw,ShieldCheck,Sparkles,Trash2,Upload,X} from 'lucide-vue-next'
 import {extractPdf,findLeaks,OnlineRecordError,prepareForAi,type ExtractedRecord,type PreparedText} from '../lib/onlineRecord'
 import {planParts,runAnalysis,type PartOutput} from '../lib/recordAnalysis'
+import type {StrategyDraft} from '../lib/strategyDraft'
 import {currentOwner,fileStem,fromFile,RecordStore,RecordStoreError,toFile,type StoredAnalysis} from '../lib/recordStore'
 import {buildReportHtml,REPORT_CSS,reportSections} from '../lib/recordReport'
 import explorer from '../assets/daeryuni/pose_explore.webp'
 import maker from '../assets/daeryuni/pose_maker.webp'
 
 const props=defineProps<{caseId:string;studentNumber:string;studentName:string;grade:number;targetMajor:string;locked:boolean}>()
+// 전략 초안은 교사가 이 단추를 눌렀을 때에만 전략 수립 화면으로 넘어간다. 분석 보고서는 넘기지 않는다.
+const emit=defineEmits<{strategy:[draft:StrategyDraft]}>()
 
 type Stage='pick'|'reading'|'ready'|'running'|'done'
 // 다시 시도할 때 쓰는 보낸 글과 부분 결과. 이 탭을 닫을 때까지만 메모리에 둔다. 보관함·서버에 저장하지 않는다.
@@ -242,6 +245,14 @@ async function removeAll(){
     <label class="check-label or-identity"><input v-model="showIdentity" type="checkbox">보고서에 이름·학번 표시</label>
    </div>
    <div v-if="failedParts.length" class="or-partial"><AlertCircle :size="18"/><span>분석하지 못한 부분이 있습니다: {{failedParts.map(p=>p.label).join(', ')}}</span><button v-if="canRetry" class="secondary compact" :disabled="locked" @click="retryFailed"><RotateCcw :size="15"/>이 부분만 다시 분석</button><small v-else>다시 분석하려면 PDF를 새로 올려 주세요.</small></div>
+  </div>
+
+  <div class="or-card or-next">
+   <div><h3>다음 단계 · 전략 수립</h3>
+    <p v-if="current.report.strategy">학생부만으로 쓴 전략 초안이 준비되어 있습니다. 가져가서 고친 뒤 저장하면 그 전략만 학교 서버에 저장됩니다. 분석 보고서는 계속 이 브라우저에만 둡니다.</p>
+    <p v-else>이 분석에는 전략 초안이 없습니다. {{canRetry?'‘이 부분만 다시 분석’으로 다시 만들거나, ':''}}학생부 PDF를 다시 분석하면 전략 초안을 함께 만듭니다. 초안 없이 전략을 직접 써도 됩니다.</p>
+   </div>
+   <button class="primary" :disabled="locked||!current.report.strategy" @click="current.report.strategy&&emit('strategy',current.report.strategy)"><ChevronRight :size="17"/>전략 초안 가져가기</button>
   </div>
 
   <nav class="or-tabs" aria-label="보고서 차례">

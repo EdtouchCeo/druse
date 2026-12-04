@@ -23,7 +23,7 @@ test('teacher preview presents the full strategy and keeps edits and private his
  const value=detailedCase(),api=await intuitiveApi(page,{value}),before=JSON.stringify(api.value)
  await page.goto('/counseling/')
  await expect(page.getByRole('navigation',{name:'전략 작업'}).getByRole('button')).toHaveCount(3)
- await page.getByRole('button',{name:'분석·전략 보고서',exact:true}).click()
+ await page.getByRole('button',{name:'전략 보고서',exact:true}).click()
  await assertNoTaskTracker(page)
  const result=page.getByRole('article',{name:'학습·진로 전략 보고서 미리보기',exact:true})
  await expect(result).toBeVisible()
@@ -52,14 +52,14 @@ test('teacher preview presents the full strategy and keeps edits and private his
 test('strategy title guides one inquiry question and displays the entered question unchanged',async({page})=>{
  const value=detailedCase(),api=await intuitiveApi(page,{value}),originalTopic=value.sessions[0]!.topic
  await page.goto('/counseling/')
- await page.getByRole('button',{name:'상담·전략 수립',exact:true}).click()
+ await page.getByRole('button',{name:'전략 수립',exact:true}).click()
  const topic=page.getByLabel('전략 제목',{exact:true})
  await expect(topic).toHaveValue(originalTopic)
  await expect(topic).toHaveAttribute('placeholder','예: '+strategyTitleExample)
  await expect(topic).toHaveAccessibleDescription('탐구질문 형식으로 적습니다. 무엇을·왜·어떻게·어떤 조건에서 탐구할지 드러나는 하나의 중심 질문으로 작성하세요.')
  const question='측정 위치가 다른 공기질 자료로 환기 효과를 어떤 조건에서 비교할 수 있을까?'
  await topic.fill(question)
- await page.getByRole('button',{name:'분석·전략 보고서',exact:true}).click()
+ await page.getByRole('button',{name:'전략 보고서',exact:true}).click()
  const result=page.getByRole('article',{name:'학습·진로 전략 보고서 미리보기',exact:true})
  await expect(result.getByRole('heading',{level:2})).toHaveText(question)
  await expect(result.locator('.eyebrow')).toHaveText('학습·진로 전략 보고서')
@@ -108,7 +108,7 @@ test('each activity domain has its own preparation, evidence and navigation on d
  s.strategy!.activity_plan='기존 교사가 적은 학교 참여 조건은 그대로 유지합니다.\n\n'+strategyExamples.activity_plan!
  const api=await intuitiveApi(page,{value}),before=JSON.stringify(api.value)
  await page.goto('/counseling/')
- await page.getByRole('button',{name:'분석·전략 보고서',exact:true}).click()
+ await page.getByRole('button',{name:'전략 보고서',exact:true}).click()
  const result=page.getByRole('article',{name:'학습·진로 전략 보고서 미리보기',exact:true})
  const activity=result.locator('[data-result-section=activity_plan]')
  await expect(activity.getByRole('heading',{level:3})).toHaveText('창체·봉사·독서·행동특성 전략')
