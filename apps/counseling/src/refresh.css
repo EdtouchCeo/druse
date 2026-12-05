@@ -96,6 +96,7 @@ body{background:var(--page)}
 .or-privacy h3{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--green);margin-bottom:10px}
 .or-privacy p{font-size:14px;color:#1f3b2e;margin-top:8px;line-height:1.75}
 .or-privacy .warn,.or-chips .warn{color:#92400e}
+.or-ocr{margin:0;padding:12px 14px;border:1px solid #f1d38a;border-radius:10px;background:#fffbeb;color:#78350f;font-size:14px;line-height:1.65}.or-ocr strong{display:block;margin-bottom:2px}
 .or-chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
 .or-chips li{padding:4px 10px;border-radius:999px;background:#fff;border:1px solid #bfe5d1;font-size:13px;font-weight:600;color:#166242}
 .or-preview{margin-top:10px}

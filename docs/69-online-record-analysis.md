@@ -9,6 +9,7 @@
 | 항목 | 처리 |
 | --- | --- |
 | PDF 파일 | 업로드하지 않는다. 브라우저에서 pdf.js(`/counseling/vendor/pdfjs/`)로 글자만 꺼낸다 |
+| 글자 정보가 없는 쪽 | 인쇄해서 만든 PDF(Microsoft Print to PDF)나 스캔본은 쪽을 그림으로 그려 브라우저 안에서 글자를 읽는다(tesseract, `/counseling/vendor/tesseract/`). 쪽 그림은 어디에도 보내지 않고, 인식 엔진·인식 자료도 사이트에 둔 파일만 쓴다 |
 | 외부로 보내는 글 | 인적·학적사항 항목 전체를 빼고, 학생 이름(전략실에 입력된 이름)·학번·반·번호·주민등록번호·주소·전화·전자우편·보호자 이름을 지운 글 |
 | 보내는 곳 | 문서작성 AI·특기사항 AI와 같은 EdTouch 서버(`/api/llm/generate-open`, Claude). 키는 그 서버에만 있다 |
 | 권한 | 교사 세션 토큰으로 서버가 승인 교사인지 다시 확인한다 |
@@ -26,6 +27,7 @@
 
 ## 구현
 
+- `apps/counseling/src/lib/pageOcr.ts`: 글자 정보가 없는 쪽의 글자 인식. 표 선을 지운 뒤 한글+영문과 한글 전용으로 두 번 읽어, 영문으로 잘못 읽힌 한글 낱말을 바로잡는다. 인쇄된 글자가 대상이며 손글씨는 읽지 못한다. 그림에서 읽은 쪽이 있으면 이름이 한 글자 틀리게 읽힌 것도 가리고, 보낼 글 첫 줄에 오독 가능성을 적는다
 - `apps/counseling/src/lib/onlineRecord.ts`: PDF 글자 추출, 개인정보 가림, 서버 AI 호출(401이면 토큰을 한 번 갱신), 응답 정리·인용 검증
 - `apps/counseling/src/components/OnlineRecordAnalysis.vue`: 화면
 - `apps/counseling/tests/onlineRecord.test.ts`: 가림, 응답 정리, 전송 내용, 오류 분류

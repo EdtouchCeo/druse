@@ -7,7 +7,7 @@ import type {CounselingCase} from '../src/lib/types'
 
 // 합성 자료만 쓴다. 실제 학생·교사 정보는 없다.
 const here=path.dirname(fileURLToPath(import.meta.url))
-const PDFJS=path.resolve(here,'../../../output/web/counseling/vendor/pdfjs')
+const VENDOR=path.resolve(here,'../../../output/web/counseling/vendor')
 const OUT=path.resolve(here,'../test-results/record-analysis')
 const RELAY='https://service-63986215827.us-west1.run.app/api/llm/generate-open'
 
@@ -92,8 +92,8 @@ async function setup(page:Page){
    return route.fulfill({status:200,headers:cors,contentType:'application/json',body:JSON.stringify({text:JSON.stringify(answer(String(body.prompt),body.schema))})})
   }
   if(url.hostname!=='counseling.test'){other.push(url.href);return route.abort()}
-  if(url.pathname.startsWith('/counseling/vendor/pdfjs/')){
-   const file=path.join(PDFJS,url.pathname.slice('/counseling/vendor/pdfjs/'.length))
+  if(url.pathname.startsWith('/counseling/vendor/')){
+   const file=path.join(VENDOR,url.pathname.slice('/counseling/vendor/'.length))
    return route.fulfill({body:await readFile(file),contentType:file.endsWith('.js')?'text/javascript':'application/octet-stream'})
   }
   if(!url.pathname.startsWith('/.netlify/functions/')){url.hostname='127.0.0.1';url.protocol='http:';return route.fulfill({response:await route.fetch({url:url.toString()})})}
@@ -245,4 +245,36 @@ test('analysis cannot start before the teacher confirms the text to send',async(
  await expect(page.getByText(/개인정보가 남아 있어 보낼 수 없습니다/)).toHaveCount(0)
  await expect(page.getByRole('button',{name:'분석 시작'})).toBeDisabled()
  expect(api.relay.length).toBe(0)
+})
+
+/** 합성 학생부의 쪽을 그림으로만 담은 PDF. 인쇄해서 만든 PDF나 스캔본처럼 글자 정보가 없다. */
+async function imageOnlyPdf(page:Page){
+ const browser=page.context().browser()!
+ const ctx=await browser.newContext({viewport:{width:794,height:1123},deviceScaleFactor:2.5})
+ const p=await ctx.newPage()
+ await p.setContent(RECORD_HTML.replace('section{break-after:page}','section{break-after:page;padding:56px;background:#fff}'))
+ const shots:string[]=[]
+ for(const section of await p.locator('section').all())shots.push((await section.screenshot({type:'png'})).toString('base64'))
+ await p.setContent(`<!doctype html><style>@page{size:A4;margin:0}body{margin:0}img{display:block;width:210mm;break-after:page}</style>${shots.map(b=>`<img src="data:image/png;base64,${b}">`).join('')}`)
+ const pdf=await p.pdf({preferCSSPageSize:true});await ctx.close()
+ return pdf
+}
+
+test('a PDF without text (printed or scanned) is read from page images in the browser, with stricter redaction and a notice',async({page})=>{
+ test.setTimeout(180000)
+ const api=await setup(page)
+ await openTool(page)
+ await page.getByLabel('학생부 PDF 파일').setInputFiles({name:'scan.pdf',mimeType:'application/pdf',buffer:await imageOnlyPdf(page)})
+ const sendText=page.getByLabel('AI로 보낼 글 전체')
+ await expect(sendText).toBeVisible({timeout:150000})
+ await expect(page.getByText(/그림에서 글자를 읽은 쪽: 1, 2, 3, 4/)).toBeVisible()
+ const text=await sendText.innerText()
+ expect(text.startsWith('[그림에서 글자를 읽은 쪽이 있습니다')).toBe(true)
+ for(const kept of ['회귀식으로 분석함','창의적 체험활동상황','교과학습발달상황','행동특성 및 종합의견','[인적·학적사항 제외]'])expect(text,kept).toContain(kept)
+ for(const leaked of ['합성학생','090101','합성로','010-1234-5678','장려상'])expect(text,leaked).not.toContain(leaked)
+ await mkdir(OUT,{recursive:true});await writeFile(path.join(OUT,'ocr-sendtext.txt'),text)
+ await page.screenshot({path:path.join(OUT,'ocr-check-desktop.png'),fullPage:true})
+ // 쪽 그림과 인식한 글은 어디에도 보내지 않았다.
+ expect(api.relay.length).toBe(0);expect(api.other).toEqual([])
+ for(const call of api.server)expect(call.body,call.path).not.toContain('회귀식')
 })

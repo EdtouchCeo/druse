@@ -1,0 +1,2 @@
+tesseract.js 7.0.0, tesseract.js-core 7.0.0 (Apache-2.0)
+lang: @tesseract.js-data kor, eng 4.0.0_best_int (tessdata_best, Apache-2.0)

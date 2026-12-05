@@ -1,12 +1,14 @@
 /*
  * 온라인 학생부 PDF 분석의 입력 쪽 — PDF 읽기, 개인정보 가림, 서버 AI(Claude) 호출.
  * 1) PDF 글자는 브라우저에서 꺼낸다(파일 자체는 어디에도 올리지 않는다).
+ *    글자 정보가 없는 쪽(인쇄해서 만든 PDF, 스캔본)은 이 브라우저 안에서 그림을 글자로 읽는다(pageOcr.ts).
  * 2) 인적·학적사항, 수상경력, 학교폭력 조치상황 항목은 통째로 빼고, 이름·학번·주민등록번호·연락처·주소·학교 이름을 지운 글만 보낸다.
  * 3) AI로 보내는 것은 이 글뿐이다. 분석 결과는 어떤 요청에도 다시 싣지 않는다(recordAnalysis.ts).
  * 4) 결과는 이 브라우저에만 둔다(recordStore.ts). 학교 서버·온라인 기록에 보내지 않는다.
  * Claude API 키는 EdTouch 서버에만 있다. 승인 교사인지는 서버가 교사 세션 토큰으로 다시 확인한다.
  */
 import {SchoolSessionAuth} from './schoolSession'
+import {OCR_SCALE,OcrLoadError,openPageReader,type PageReader} from './pageOcr'
 
 export const RELAY_URL='https://service-63986215827.us-west1.run.app/api/llm/generate-open'
 export const PDFJS_BASE='/counseling/vendor/pdfjs/'
@@ -15,7 +17,8 @@ export const MAX_PAGES=80
 export const MAX_CHARS=160000
 const TIMEOUT_MS=300_000
 
-export interface ExtractedRecord {pages:string[];pageCount:number;emptyPages:number[]}
+/** ocrPages는 글자 정보가 없어 그림에서 글자를 읽은 쪽이다. */
+export interface ExtractedRecord {pages:string[];pageCount:number;emptyPages:number[];ocrPages:number[]}
 export interface PreparedText {text:string;removed:{label:string;count:number}[];truncated:boolean;chars:number}
 export interface KnownIdentity {name?:string;studentNumber?:string;extra?:string[]}
 export interface Leak {label:string;sample:string}
@@ -25,7 +28,8 @@ export class OnlineRecordError extends Error {
 }
 
 type PdfJs={getDocument:(src:unknown)=>{promise:Promise<PdfDoc>};GlobalWorkerOptions:{workerSrc:string};version?:string}
-type PdfDoc={numPages:number;getPage:(n:number)=>Promise<{getTextContent:()=>Promise<{items:{str?:string;hasEOL?:boolean;transform?:number[]}[]}>}>;destroy?:()=>Promise<void>}
+type PdfPage={getTextContent:()=>Promise<{items:{str?:string;hasEOL?:boolean;transform?:number[]}[]}>;getOperatorList:()=>Promise<{fnArray:unknown[]}>;getViewport:(o:{scale:number})=>{width:number;height:number};render:(o:{canvasContext:CanvasRenderingContext2D;viewport:unknown})=>{promise:Promise<void>}}
+type PdfDoc={numPages:number;getPage:(n:number)=>Promise<PdfPage>;destroy?:()=>Promise<void>}
 let pdfjsPromise:Promise<PdfJs>|null=null
 
 function loadPdfJs():Promise<PdfJs>{
@@ -59,7 +63,21 @@ export function joinTextItems(items:{str?:string;hasEOL?:boolean;transform?:numb
  return out.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()
 }
 
-export async function extractPdf(file:File,password='',onPage?:(done:number,total:number)=>void):Promise<ExtractedRecord>{
+const MIN_PAGE_CHARS=20
+const filled=(text:string)=>text.replace(/\s/g,'').length>=MIN_PAGE_CHARS
+/** 쪽을 흰 바탕의 그림으로 그린다. 그림은 이 함수 밖으로 나가지 않는다. */
+async function renderPage(page:PdfPage):Promise<HTMLCanvasElement>{
+ const viewport=page.getViewport({scale:OCR_SCALE}),canvas=document.createElement('canvas')
+ canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height)
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ if(!ctx)throw new OcrLoadError()
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
+ await page.render({canvasContext:ctx,viewport}).promise
+ return canvas
+}
+
+/** onPage의 mode는 지금 하는 일이다. 'ocr'은 그림에서 글자를 읽는 중이라는 뜻이다. */
+export async function extractPdf(file:File,password='',onPage?:(done:number,total:number,mode:'text'|'ocr')=>void):Promise<ExtractedRecord>{
  await checkPdfFile(file)
  const lib=await loadPdfJs()
  const data=new Uint8Array(await file.arrayBuffer())
@@ -70,19 +88,35 @@ export async function extractPdf(file:File,password='',onPage?:(done:number,tota
   if(name==='PasswordException')throw new OnlineRecordError('PASSWORD',password?'PDF 비밀번호가 맞지 않습니다.':'비밀번호가 걸린 PDF입니다. 비밀번호를 입력해 주세요.')
   throw new OnlineRecordError('BROKEN','PDF를 열지 못했습니다. 파일이 손상되지 않았는지 확인해 주세요.')
  }
+ let reader:PageReader|null=null
  try{
   if(doc.numPages>MAX_PAGES)throw new OnlineRecordError('TOO_MANY_PAGES',`${MAX_PAGES}쪽 이하의 PDF만 분석할 수 있습니다. (현재 ${doc.numPages}쪽)`)
-  const pages:string[]=[],emptyPages:number[]=[]
+  const pages:string[]=[],blank:number[]=[]
   for(let n=1;n<=doc.numPages;n++){
    const page=await doc.getPage(n)
    const text=joinTextItems((await page.getTextContent()).items)
    pages.push(text)
-   if(text.replace(/\s/g,'').length<20)emptyPages.push(n)
-   onPage?.(n,doc.numPages)
+   // 글자는 없는데 그려진 것이 있는 쪽만 그림에서 읽는다. 아무것도 없는 빈 쪽은 그대로 둔다.
+   if(!filled(text)&&(await page.getOperatorList()).fnArray.length>0)blank.push(n)
+   onPage?.(n,doc.numPages,'text')
   }
-  if(emptyPages.length===pages.length)throw new OnlineRecordError('NO_TEXT','글자를 읽을 수 없는 PDF입니다(스캔 이미지). 나이스에서 내려받은 원본 PDF를 사용하거나 교사 PC 로컬 분석을 이용해 주세요.')
-  return {pages,pageCount:doc.numPages,emptyPages}
- }finally{await doc.destroy?.().catch(()=>{})}
+  const ocrPages:number[]=[]
+  if(blank.length){
+   onPage?.(0,blank.length,'ocr')
+   try{reader=await openPageReader()}
+   catch{throw new OnlineRecordError('OCR','글자 인식 도구를 불러오지 못했습니다. 새로고침한 뒤 다시 시도해 주세요. 계속 안 되면 나이스의 저장 버튼으로 받은 PDF를 올려 주세요.')}
+   for(const [i,n] of blank.entries()){
+    const canvas=await renderPage(await doc.getPage(n))
+    const text=await reader.read(canvas)
+    canvas.width=canvas.height=0
+    if(filled(text)){pages[n-1]=text;ocrPages.push(n)}
+    onPage?.(i+1,blank.length,'ocr')
+   }
+  }
+  const emptyPages=pages.flatMap((text,i)=>filled(text)?[]:[i+1])
+  if(emptyPages.length===pages.length)throw new OnlineRecordError('NO_TEXT','이 PDF에서 글자를 읽지 못했습니다. 그림에서 글자를 읽는 것도 시도했지만 읽히지 않았습니다. 나이스의 저장 버튼으로 받은 PDF나 더 선명한 스캔본을 올려 주세요.')
+  return {pages,pageCount:doc.numPages,emptyPages,ocrPages}
+ }finally{await reader?.close();await doc.destroy?.().catch(()=>{})}
 }
 
 const escapeRe=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
@@ -92,7 +126,7 @@ const spaced=(s:string)=>s.split('').map(escapeRe).join('\\s*')
 export type SectionKey='identity'|'attendance'|'awards'|'cert'|'violence'|'creative'|'subjects'|'reading'|'behavior'|'other'
 export const SECTION_LABELS:Record<SectionKey,string>={identity:'인적·학적사항',attendance:'출결상황',awards:'수상경력',cert:'자격증 및 인증',violence:'학교폭력 조치상황',creative:'창의적 체험활동상황',subjects:'교과학습발달상황',reading:'독서활동상황',behavior:'행동특성 및 종합의견',other:'기타'}
 const HEADINGS:[SectionKey,RegExp][]=[
- ['identity',/인\s*적\s*[·ㆍ⋅.]?\s*학\s*적\s*사\s*항/],['attendance',/출\s*결\s*상\s*황/],['awards',/수\s*상\s*경\s*력/],['cert',/자\s*격\s*증/],
+ ['identity',/인\s*적\s*[·ㆍ⋅.\-]?\s*학\s*적\s*사\s*항/],['attendance',/출\s*결\s*상\s*황/],['awards',/수\s*상\s*경\s*력/],['cert',/자\s*격\s*증/],
  ['violence',/학\s*교\s*폭\s*력/],['creative',/창\s*의\s*적\s*체\s*험\s*활\s*동/],['subjects',/교\s*과\s*학\s*습\s*발\s*달\s*상\s*황/],
  ['reading',/독\s*서\s*활\s*동/],['behavior',/행\s*동\s*특\s*성/],
 ]
@@ -100,7 +134,7 @@ export const PAGE_MARK=/^\[(\d+)쪽\]$/
 export interface Segment {key:SectionKey;startPage:number;text:string}
 function headingOf(line:string):SectionKey|null{
  const t=line.trim()
- if(t.length>40||!/^\d{1,2}\s*\./.test(t))return null
+ if(t.length>40||!/^\d{1,2}\s*[.,]/.test(t))return null
  for(const [key,re] of HEADINGS)if(re.test(t))return key
  return null
 }
@@ -121,7 +155,7 @@ export function segmentRecord(text:string):Segment[]{
 const DROPPED:SectionKey[]=['identity','awards','violence']
 const ID_PATTERNS:[string,RegExp][]=[
  ['주민등록번호',/\b\d{6}\s*-\s*[1-8][\d*]{6}\b/g],
- ['전화번호',/\b0\d{1,2}\s*[-)]\s*\d{3,4}\s*-\s*\d{4}\b/g],
+ ['전화번호',/\b0\d{1,3}\s*[-)]\s*\d{3,4}\s*-\s*\d{4}\b/g],
  ['전자우편',/[\w.+-]+@[\w-]+\.[\w.-]+/g],
 ]
 const nameRe=(name:string)=>new RegExp(spaced(name),'g')
@@ -134,12 +168,21 @@ const validNumber=(v?:string)=>{const n=v?.trim()||'';return /^\d{4,8}$/.test(n)
  * 인적·학적사항, 수상경력, 학교폭력 조치상황 항목은 통째로 빼고, 나머지에서 이름·학번·주민등록번호·전화·주소·학교 이름 등을 가린다.
  * extra는 교사가 미리보기에서 직접 고른 낱말이다.
  */
-export function prepareForAi(pages:string[],known:KnownIdentity={}):PreparedText{
+/** 그림에서 읽은 글은 이름의 한 글자가 틀리게 읽혀도 가린다. 앞에 다른 한글이 붙지 않은 세 글자만 본다. */
+const nearNameRe=(name:string)=>new RegExp(`(?<![가-힣])(?:${[0,1,2].map(i=>name.split('').map((c,j)=>i===j?'[가-힣]':escapeRe(c)).join('\\s*')).join('|')})`,'g')
+export const OCR_NOTE='[그림에서 글자를 읽은 쪽이 있습니다. 깨진 글자와 표의 숫자·과목명은 틀리게 읽혔을 수 있습니다. 뜻이 통하지 않는 곳은 짐작해 채우지 말고 확인이 필요하다고 적습니다.]'
+export function prepareForAi(pages:string[],known:KnownIdentity={},ocrPages:number[]=[]):PreparedText{
  const counts=new Map<string,number>()
  const bump=(label:string,n=1)=>{if(n>0)counts.set(label,(counts.get(label)||0)+n)}
  const joined=pages.map((p,i)=>`[${i+1}쪽]\n${p}`).join('\n\n')
  // 1. 통째로 빼는 항목: 다음 대항목이 나올 때까지 지우고 쪽 표시만 남긴다.
- let text=segmentRecord(joined).map(seg=>{
+ let text=segmentRecord(joined).map((seg,index)=>{
+  // 첫 대항목 앞의 학적 표(학과·반·번호·담임 이름)는 통째로 뺀다. 인적사항 제목이 읽히지 않았을 때 그 내용이 딸려 오는 것도 막는다.
+  if(index===0&&seg.key==='other'&&/담\s*임/.test(seg.text)){
+   bump('학적 표(반·번호·담임)')
+   const marks=seg.text.split('\n').filter(l=>PAGE_MARK.test(l.trim()))
+   return '[학적 표 제외]\n'+(marks.length?marks.join('\n')+'\n':'')
+  }
   if(!DROPPED.includes(seg.key))return seg.text
   bump(SECTION_LABELS[seg.key]+' 항목')
   const marks=seg.text.split('\n').filter(l=>PAGE_MARK.test(l.trim()))
@@ -147,7 +190,11 @@ export function prepareForAi(pages:string[],known:KnownIdentity={}):PreparedText
  }).join('')
  const replace=(label:string,re:RegExp,to:string)=>{bump(label,text.match(re)?.length||0);text=text.replace(re,to)}
  // 2. 형식이 정해진 식별 정보
+ // 쪽 아래에 되풀이되는 '반·번호·성명' 줄과 출력 정보 줄(출력 일시·출력한 사람)은 줄째로 지운다.
+ replace('쪽 아래 학생 정보',/^[^\n]*번\s*호\s*\d{1,2}\s*성\s*명[^\n]*$/gm,'[쪽 아래 정보]')
+ replace('출력 정보',/^[^\n]*\d{4}\s*\.\s*\d{1,2}\s*\.\s*\d{1,2}\.?\s+\d{1,2}\s*:\s*\d{2}\s*\/[^\n]*$/gm,'[출력 정보]')
  replace('주민등록번호',ID_PATTERNS[0]![1],'[주민번호]')
+ replace('주민등록번호',/(주\s*민\s*등\s*록\s*번\s*호\s*[:：]?)[ \t]*[^\s\[][^\n]*/g,'$1 [주민번호]')
  replace('전화번호',ID_PATTERNS[1]![1],'[전화]')
  replace('전자우편',ID_PATTERNS[2]![1],'[전자우편]')
  replace('주소',/(주\s*소\s*[:：]?)[^\n]*/g,'$1 [주소]')
@@ -162,6 +209,7 @@ export function prepareForAi(pages:string[],known:KnownIdentity={}):PreparedText
   replace('학생 이름',nameRe(name),'○○○')
   // 성을 뺀 이름만 부른 곳("길동이는", "길동 학생")
   if(name.length===3)replace('학생 이름',new RegExp(`(?<![가-힣])${escapeRe(name.slice(1))}(?=이[가는를의도]|[은는이가의을를도과와]?[\\s,.]|에게|학생|[군양](?![가-힣]))`,'g'),'○○')
+  if(name.length===3&&ocrPages.length)replace('학생 이름(비슷하게 읽힌 것)',nearNameRe(name),'○○○')
  }
  const number=validNumber(known.studentNumber)
  if(number)replace('학번',numberRe(number),'[학번]')
@@ -170,6 +218,7 @@ export function prepareForAi(pages:string[],known:KnownIdentity={}):PreparedText
  // 4. 교사가 직접 고른 낱말
  for(const word of new Set((known.extra||[]).map(w=>w.trim()).filter(w=>w.length>=2)))replace('직접 가린 낱말',new RegExp(spaced(word),'g'),'[가림]')
 
+ if(ocrPages.length)text=OCR_NOTE+'\n'+text
  const truncated=text.length>MAX_CHARS
  if(truncated)text=text.slice(0,MAX_CHARS)+'\n[분량 제한으로 이후 생략]'
  return {text,removed:[...counts].map(([label,count])=>({label,count})),truncated,chars:text.length}

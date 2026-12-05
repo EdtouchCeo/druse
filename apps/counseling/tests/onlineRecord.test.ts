@@ -75,3 +75,29 @@ test('callRelay refreshes once on 401 and maps server errors',async()=>{
  await assert.rejects(callRelay(req,{auth:fakeAuth(['t']),fetchImpl:async()=>ok({text:'not json'})}),/읽지 못했습니다/)
  await assert.rejects(callRelay(req,{auth:fakeAuth(['t']),fetchImpl:async()=>{throw new TypeError('fail')}}),/연결하지 못했습니다/)
 })
+
+test('prepareForAi drops the class table before the first heading, page footers and print stamps',()=>{
+ const out=prepareForAi([
+  '학교생활세부사항기록부(학교생활기록부Ⅱ)\n졸업 대장 번호\n구분 학과 반 번호 담임성명\n1 4 12 박담임\n2 1 15 최담임\n1. 인적·학적사항\n성명 : 김합성 성별 : 남\n2. 출결상황\n1 191 개근\n합성고등학교 2026년 12월 5일 1 / 12 반 1 번호 15 성명 김합성\n합성고등학교/2026.12.05 09:12/10.0.***.197/정출력',
+  '7. 교과학습발달상황\n공통수학1: 회귀식으로 분석함.\n합성고등학교 2026년 12월 5일 2 / 12 반 1 번호 15 성명 김합성\n합성고등학교/2026.12.05 09:12/10.0.***.197/정출력',
+ ],{name:'김합성'})
+ for(const leaked of ['박담임','최담임','김합성','정출력','10.0.','번호 15'])assert.ok(!out.text.includes(leaked),leaked)
+ assert.match(out.text,/\[학적 표 제외\]/);assert.match(out.text,/개근/);assert.match(out.text,/회귀식으로 분석함/)
+ assert.ok(!out.text.startsWith('[그림에서'))
+})
+
+test('prepareForAi is stricter for pages read from images: misread headings, ID lines and near-miss names',()=>{
+ // 글자 인식 결과를 흉내 낸 글. 제목의 가운뎃점이 '-'로, 주민등록번호의 숫자가 글자로, 이름의 한 글자가 다르게 읽혔다.
+ const out=prepareForAi([
+  '구분 학과 반 번호 담임성명\n1 4 12 박담임\n1, 인적-학적사항\n성명 : 김합성 성별 : 남 주민등록번호 : 09O1O1-3l23456\n주소 : 대구광역시 수성구 합성로 1\n2. 출결상황\n개근',
+  '9. 행동특성 및 종합의견\n김합선은 맡은 일을 끝까지 해냄. 검합성 학생은 질문에 차분히 답함. 속도합성 실험을 설계함.',
+ ],{name:'김합성'},[1,2])
+ for(const leaked of ['박담임','김합성','09O1O1','합성로','김합선','검합성'])assert.ok(!out.text.includes(leaked),leaked)
+ assert.match(out.text,/속도합성 실험/)
+ assert.match(out.text,/^\[그림에서 글자를 읽은 쪽이 있습니다/)
+ assert.ok(out.removed.some(r=>r.label==='학생 이름(비슷하게 읽힌 것)'))
+ // 인적사항 제목이 아예 읽히지 않아도 학적 표와 함께 빠진다.
+ const lost=prepareForAi(['구분 학과 반 번호 담임성명\n1 4 12 박담임\n성명 : 김합성 주민등록번호 : 090101-3123456\n2. 출결상황\n개근'],{name:'김합성'},[1])
+ for(const leaked of ['박담임','김합성','090101'])assert.ok(!lost.text.includes(leaked),leaked)
+ assert.match(lost.text,/개근/)
+})

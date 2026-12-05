@@ -57,12 +57,12 @@ const failedParts=computed(()=>current.value?.report.parts.filter(p=>p.state==='
 const canRetry=computed(()=>!!current.value&&failedParts.value.length>0&&working.get(props.caseId)?.analysisId===current.value.id)
 const createdText=(iso:string)=>new Date(iso).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})
 
-function prepare(){if(extracted.value)prepared.value=prepareForAi(extracted.value.pages,known.value);agreed.value=false}
+function prepare(){if(extracted.value)prepared.value=prepareForAi(extracted.value.pages,known.value,extracted.value.ocrPages);agreed.value=false}
 async function readFile(file:File){
  if(props.locked)return
  error.value='';notice.value='';pending.value=file;fileName.value=file.name;stage.value='reading';progress.value='PDF 글자를 읽는 중'
  try{
-  extracted.value=await extractPdf(file,password.value,(done,total)=>{progress.value=`PDF 글자를 읽는 중 · ${done}/${total}쪽`})
+  extracted.value=await extractPdf(file,password.value,(done,total,mode)=>{progress.value=mode==='ocr'?(done?`그림에서 글자를 읽는 중 · ${done}/${total}쪽`:'글자 정보가 없는 PDF입니다. 그림에서 글자를 읽을 준비를 합니다'):`PDF 글자를 읽는 중 · ${done}/${total}쪽`})
   extraWords.value=[];prepare();needPassword.value=false;stage.value='ready'
  }catch(e){
   const err=e instanceof OnlineRecordError?e:new OnlineRecordError('UNKNOWN','PDF를 읽지 못했습니다.')
@@ -199,6 +199,7 @@ async function removeAll(){
  <!-- 2. 보낼 글 확인 -->
  <div v-if="stage==='ready'&&prepared&&extracted" class="or-card or-check">
   <div class="or-file"><FileText :size="22"/><div><strong>{{fileName}}</strong><small>{{extracted.pageCount}}쪽 읽음<template v-if="extracted.emptyPages.length"> · 글자가 없는 쪽 {{extracted.emptyPages.join(', ')}}</template> · 보낼 글 {{prepared.chars.toLocaleString()}}자 · AI 요청 {{partPlan.length}}번</small></div><button class="text-button" @click="startNew">다른 PDF</button></div>
+  <p v-if="extracted.ocrPages.length" class="warn or-ocr" role="note"><strong>그림에서 글자를 읽은 쪽: {{extracted.ocrPages.join(', ')}}</strong> 인쇄해서 만든 PDF나 스캔본이어서 글자를 그림에서 읽었습니다. 표의 숫자·과목명과 영어 낱말이 틀리게 읽혔을 수 있고, 틀리게 읽힌 이름은 자동으로 가려지지 않을 수 있습니다. 아래 보낼 글에서 이름이 남았는지 확인하고, 남아 있으면 직접 가려 주세요. 나이스의 저장 버튼으로 받은 PDF를 쓰면 더 정확합니다.</p>
 
   <div class="or-privacy">
    <h3><ShieldCheck :size="18"/>자동으로 지운 정보</h3>
