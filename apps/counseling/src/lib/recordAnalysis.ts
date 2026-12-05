@@ -56,6 +56,8 @@ export interface Priority {kind:'gap'|'check'|'thin'|'strength';title:string;why
 export interface PartStatus {id:string;label:string;state:'done'|'failed';message:string;chars:number}
 export interface RecordReport {
  version:2
+ /** 분석한 자료. 없으면 학교생활기록부(record). self는 학생이 직접 쓴 학교생활종합 보고서다. */
+ source?:'record'|'self'
  summary:string
  flows:GradeFlow[]
  threads:Thread[]
@@ -104,6 +106,8 @@ export function splitByPages(text:string,limit=CHUNK_CHARS):string[]{
 export function planParts(text:string):Part[]{
  const parts:Part[]=[{id:'overview',kind:'overview',label:KIND_LABEL.overview,text}]
  const segments=segmentRecord(text)
+ // 글 첫머리의 안내 줄(학생이 직접 쓴 글, 그림에서 읽은 글)은 나누어 보내는 모든 부분에 붙인다. 부분만 읽어도 자료의 성격을 알 수 있어야 한다.
+ const note=/^(?:\[(?:이 글은|그림에서)[^\n]*\]\n)+/.exec(text)?.[0]||''
  const recognized=segments.some(s=>s.key!=='other')
  const groups=new Map<PartKind,string>()
  if(recognized)for(const s of segments){const kind=kindOf(s.key);groups.set(kind,(groups.get(kind)||'')+s.text)}
@@ -111,7 +115,7 @@ export function planParts(text:string):Part[]{
  for(const kind of ['subjects','creative','etc','whole'] as PartKind[]){
   const body=groups.get(kind);if(!body||body.replace(/\[[^\]]*\]|\s/g,'').length<30)continue
   const pieces=splitByPages(body)
-  pieces.forEach((piece,i)=>parts.push({id:pieces.length>1?`${kind}-${i+1}`:kind,kind,label:KIND_LABEL[kind]+(pieces.length>1?` (${i+1}/${pieces.length})`:''),text:piece}))
+  pieces.forEach((piece,i)=>parts.push({id:pieces.length>1?`${kind}-${i+1}`:kind,kind,label:KIND_LABEL[kind]+(pieces.length>1?` (${i+1}/${pieces.length})`:''),text:note&&!piece.startsWith(note)?note+piece:piece}))
  }
  // 진학 정보는 학생부 전체를 읽고 대학·전형 목록과 견준다.
  parts.push({id:'admissions',kind:'admissions',label:KIND_LABEL.admissions,text})

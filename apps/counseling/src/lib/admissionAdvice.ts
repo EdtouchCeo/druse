@@ -149,6 +149,12 @@ export function normalizeAdvice(raw:unknown):AdmissionAdvice{
   cautions:(Array.isArray(r.cautions)?r.cautions:[]).map(str).filter(Boolean).slice(0,3),
  }
 }
+/** 담임이 직접 넣은 성적이 있으면 그 평균을 쓴다. 성적이 모자란 곳은 더 내리고, 올리지는 않는다. */
+export function withGrade(advice:AdmissionAdvice,grade:GradeLevel|null):AdmissionAdvice{
+ const order:Tier[]=['now','effort','far']
+ const picks=advice.picks.map(p=>{const top=gradeCeiling(p.university,grade);return top&&order.indexOf(top)>order.indexOf(p.tier)?{...p,tier:top}:p})
+ return {...advice,grade,picks:picks.sort((a,b)=>order.indexOf(a.tier)-order.indexOf(b.tier))}
+}
 /** 저장된 값의 모양만 확인한다. 목록에서 사라진 전형은 보고서를 만들 때 걸러 낸다. */
 export function isAdmissionAdvice(value:unknown):value is AdmissionAdvice{
  const v=value as Partial<AdmissionAdvice>|null

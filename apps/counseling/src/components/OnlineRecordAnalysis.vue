@@ -3,6 +3,11 @@ import {computed,onMounted,ref,shallowRef,watch} from 'vue'
 import {AlertCircle,BookOpen,ChevronRight,Download,EyeOff,FileDown,FileText,FolderOpen,LoaderCircle,Printer,RotateCcw,ShieldCheck,Sparkles,Trash2,Upload,X} from 'lucide-vue-next'
 import {detectNames,extractPdf,findLeaks,isFullName,OnlineRecordError,prepareForAi,type ExtractedRecord,type PreparedText} from '../lib/onlineRecord'
 import {planParts,runAnalysis,type PartOutput} from '../lib/recordAnalysis'
+import {SELF_REPORT_EXT,SelfReportError,parseSelfReportFile,type SelfReport} from '../lib/selfReport'
+import {SELF_NOTE,differsFromStudent,selfReportToPages} from '../lib/selfAnalysis'
+import {filledGradeRows,gradeLevelOf,rowsFromCourses,type GradeRow} from '../lib/gradeTable'
+import {withGrade} from '../lib/admissionAdvice'
+import GradeEditor from './GradeEditor.vue'
 import type {StrategyDraft} from '../lib/strategyDraft'
 import {currentOwner,fileStem,fromFile,RecordStore,RecordStoreError,toFile,type StoredAnalysis} from '../lib/recordStore'
 import {buildReportHtml,buildStudentGuideHtml,REPORT_CSS,reportSections} from '../lib/recordReport'
@@ -15,7 +20,7 @@ const emit=defineEmits<{strategy:[draft:StrategyDraft]}>()
 
 type Stage='pick'|'reading'|'ready'|'running'|'done'
 // 다시 시도할 때 쓰는 보낸 글과 부분 결과. 이 탭을 닫을 때까지만 메모리에 둔다. 보관함·서버에 저장하지 않는다.
-interface Working {analysisId:string;text:string;outputs:PartOutput[]}
+interface Working {analysisId:string;text:string;outputs:PartOutput[];self?:{grade:ReturnType<typeof gradeLevelOf>;graded:boolean}}
 const working=(globalThis as {__drRecordWorking?:Map<string,Working>}).__drRecordWorking??=new Map<string,Working>()
 
 const stage=ref<Stage>('pick'),fileName=ref(''),error=ref(''),notice=ref(''),progress=ref(''),password=ref(''),needPassword=ref(false),agreed=ref(false),dragging=ref(0)
@@ -23,12 +28,14 @@ const extracted=shallowRef<ExtractedRecord|null>(null),prepared=shallowRef<Prepa
 const extraWords=ref<string[]>([]),maskInput=ref('')
 const saved=shallowRef<StoredAnalysis[]>([]),current=shallowRef<StoredAnalysis|null>(null),totalSaved=ref(0)
 const activeSection=ref('summary'),showIdentity=ref(true),kept=ref(true),confirming=ref<''|'one'|'all'>('')
-const fileInput=ref<HTMLInputElement|null>(null),importInput=ref<HTMLInputElement|null>(null),previewBox=ref<HTMLElement|null>(null),pending=shallowRef<File|null>(null)
+const selfInput=ref<HTMLInputElement|null>(null),fileInput=ref<HTMLInputElement|null>(null),importInput=ref<HTMLInputElement|null>(null),previewBox=ref<HTMLElement|null>(null),pending=shallowRef<File|null>(null)
 let controller:AbortController|null=null
 const store=()=>new RecordStore(currentOwner())
 // 본문의 이름을 지우려면 온전한 이름이 있어야 한다. 전략실의 이름, 학생부 성명 칸에서 찾은 이름, 교사가 여기서 적어 준 이름을 함께 쓴다.
 // 여기서 적은 이름은 이 화면의 메모리에만 두고 저장하거나 보내지 않는다.
 const foundNames=ref<string[]>([]),typedName=ref('')
+// 학생이 직접 쓴 학교생활종합 보고서(.drsr)를 올렸을 때. 보고서와 담임이 넣은 성적은 이 화면의 메모리에만 둔다.
+const selfReport=shallowRef<SelfReport|null>(null),gradeRows=ref<GradeRow[]>([])
 const known=computed(()=>({name:props.studentName,studentNumber:props.studentNumber,extra:extraWords.value,aliases:[...foundNames.value,typedName.value.trim()]}))
 const needName=computed(()=>!isFullName(props.studentName)&&!foundNames.value.length&&!isFullName(typedName.value))
 
@@ -46,7 +53,7 @@ async function refresh(select?:string){
  const next=saved.value.find(a=>a.id===select)||saved.value[0]||null
  if(next){current.value=next;kept.value=true;stage.value='done'}
 }
-function clearInput(){foundNames.value=[];typedName.value='';extracted.value=null;prepared.value=null;extraWords.value=[];maskInput.value='';agreed.value=false;needPassword.value=false;password.value='';pending.value=null;fileName.value=''}
+function clearInput(){selfReport.value=null;gradeRows.value=[];foundNames.value=[];typedName.value='';extracted.value=null;prepared.value=null;extraWords.value=[];maskInput.value='';agreed.value=false;needPassword.value=false;password.value='';pending.value=null;fileName.value=''}
 watch(()=>props.caseId,async()=>{
  controller?.abort();clearInput();error.value='';notice.value='';confirming.value='';current.value=null;stage.value='pick';activeSection.value='summary'
  await refresh()
@@ -61,9 +68,34 @@ const failedParts=computed(()=>current.value?.report.parts.filter(p=>p.state==='
 const canRetry=computed(()=>!!current.value&&failedParts.value.length>0&&working.get(props.caseId)?.analysisId===current.value.id)
 const createdText=(iso:string)=>new Date(iso).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})
 
-function prepare(){if(extracted.value)foundNames.value=detectNames(extracted.value.pages);if(extracted.value)prepared.value=prepareForAi(extracted.value.pages,known.value,extracted.value.ocrPages);agreed.value=false}
+const selfMismatch=computed(()=>!!selfReport.value&&differsFromStudent(selfReport.value,props.studentNumber))
+function prepare(){
+ agreed.value=false
+ if(selfReport.value){
+  const pages=selfReportToPages(selfReport.value,gradeRows.value)
+  extracted.value={pages,pageCount:pages.length,emptyPages:[],ocrPages:[]}
+  foundNames.value=isFullName(selfReport.value.basic.name)?[selfReport.value.basic.name]:[]
+  const base=prepareForAi(pages,known.value,[],{keepPreamble:true}),text=SELF_NOTE+'\n'+base.text
+  prepared.value={...base,text,chars:text.length}
+  return
+ }
+ if(!extracted.value)return
+ foundNames.value=detectNames(extracted.value.pages)
+ prepared.value=prepareForAi(extracted.value.pages,known.value,extracted.value.ocrPages)
+}
+function setGrades(rows:GradeRow[]){gradeRows.value=rows;prepare()}
+async function readSelfReport(file:File){
+ error.value='';notice.value='';pending.value=file;fileName.value=file.name
+ try{
+  if(file.size>2*1024*1024)throw new SelfReportError('파일이 너무 큽니다. 학생이 양식에서 저장한 파일을 골라 주세요.')
+  const report=parseSelfReportFile(await file.text())
+  selfReport.value=report;gradeRows.value=rowsFromCourses(report.courses);extraWords.value=[]
+  prepare();needPassword.value=false;stage.value='ready'
+ }catch(e){selfReport.value=null;error.value=e instanceof SelfReportError?e.message:'파일을 읽지 못했습니다.';stage.value='pick'}
+}
 async function readFile(file:File){
  if(props.locked)return
+ if(file.name.toLowerCase().endsWith(SELF_REPORT_EXT)){await readSelfReport(file);return}
  error.value='';notice.value='';pending.value=file;fileName.value=file.name;stage.value='reading';progress.value='PDF 글자를 읽는 중'
  try{
   extracted.value=await extractPdf(file,password.value,(done,total,mode)=>{progress.value=mode==='ocr'?(done?`그림에서 글자를 읽는 중 · ${done}/${total}쪽`:'글자 정보가 없는 PDF입니다. 그림에서 글자를 읽을 준비를 합니다'):`PDF 글자를 읽는 중 · ${done}/${total}쪽`})
@@ -96,6 +128,9 @@ async function analyze(text:string,previous?:Working){
  error.value='';notice.value='';stage.value='running';controller=new AbortController();progress.value='개인정보를 지운 학생부 글을 서버 AI로 보냈습니다'
  try{
   const {report,outputs}=await runAnalysis(text,{grade:props.grade,targetMajor:props.targetMajor},{signal:controller.signal,previous:previous?.outputs,onProgress:(done,total,label)=>{progress.value=`${total}부분 가운데 ${done}부분을 마쳤습니다 · ${label}`}})
+  // 학생 작성 보고서: 자료 종류를 남기고, 진학 정보의 성적 수준은 담임이 넣은 석차등급으로 다시 견준다.
+  const self=previous?previous.self:selfReport.value?{grade:gradeLevelOf(gradeRows.value),graded:filledGradeRows(gradeRows.value).length>0}:undefined
+  if(self){report.source='self';if(report.admissions&&(self.grade||!self.graded))report.admissions=withGrade(report.admissions,self.grade)}
   const base={caseId:props.caseId,studentNumber:props.studentNumber,studentName:props.studentName,grade:props.grade,targetMajor:props.targetMajor,fileName:fileName.value,report}
   const prior=previous?saved.value.find(a=>a.id===previous.analysisId):undefined
   let item:StoredAnalysis
@@ -105,7 +140,7 @@ async function analyze(text:string,previous?:Working){
    item={...base,id:prior?.id||crypto.randomUUID(),owner:currentOwner(),createdAt:prior?.createdAt||new Date().toISOString()};kept.value=false
    notice.value=e instanceof RecordStoreError?e.message:'이 브라우저에 보관하지 못했습니다. 파일로 내려받아 주세요.'
   }
-  working.set(props.caseId,{analysisId:item.id,text,outputs})
+  working.set(props.caseId,{analysisId:item.id,text,outputs,self})
   current.value=item;activeSection.value='summary';stage.value='done'
   if(kept.value)await refresh(item.id)
   clearInput()
@@ -190,10 +225,11 @@ async function removeAll(){
   <template v-if="stage==='reading'"><LoaderCircle class="spin" :size="30"/><strong>{{progress}}</strong><small>파일은 이 브라우저에서만 읽습니다.</small></template>
   <template v-else>
    <Upload :size="30"/>
-   <strong>{{dragging?'여기에 놓으세요':'학생부 PDF를 끌어 놓거나 선택하세요'}}</strong>
+   <strong>{{dragging?'여기에 놓으세요':'학생부 PDF나 학생이 쓴 보고서 파일을 끌어 놓거나 선택하세요'}}</strong>
    <small>나이스에서 내려받은 원본 PDF · 20MB, 80쪽 이하</small>
    <div class="or-pick-actions">
     <button class="primary" :disabled="locked" @click="fileInput?.click()"><FileText :size="17"/>PDF 파일 선택</button>
+    <button class="secondary" :disabled="locked" @click="selfInput?.click()"><BookOpen :size="17"/>학생 작성 보고서 파일 선택</button>
     <button class="secondary" @click="importInput?.click()"><FolderOpen :size="17"/>백업 파일 불러오기</button>
     <button v-if="current" class="text-button" @click="backToResult">보관된 보고서 보기</button>
    </div>
@@ -202,17 +238,21 @@ async function removeAll(){
    <p class="or-note">PDF 파일은 올리지 않습니다. 개인정보를 지운 글만 AI로 보내고, 분석 결과는 이 브라우저에만 둡니다.</p>
   </template>
   <input ref="fileInput" class="hidden" type="file" accept=".pdf,application/pdf" aria-label="학생부 PDF 파일" @change="choose">
+  <input ref="selfInput" class="hidden" type="file" :accept="SELF_REPORT_EXT" aria-label="학생이 쓴 학교생활종합 보고서 파일" @change="choose">
  </div>
  <input ref="importInput" class="hidden" type="file" accept=".json,application/json" aria-label="학생부 분석 백업 파일" @change="importBackup">
 
  <!-- 2. 보낼 글 확인 -->
  <div v-if="stage==='ready'&&prepared&&extracted" class="or-card or-check">
-  <div class="or-file"><FileText :size="22"/><div><strong>{{fileName}}</strong><small>{{extracted.pageCount}}쪽 읽음<template v-if="extracted.emptyPages.length"> · 글자가 없는 쪽 {{extracted.emptyPages.join(', ')}}</template> · 보낼 글 {{prepared.chars.toLocaleString()}}자 · AI 요청 {{partPlan.length}}번</small></div><button class="text-button" @click="startNew">다른 PDF</button></div>
+  <div v-if="selfReport" class="or-file"><BookOpen :size="22"/><div><strong>{{fileName}}</strong><small>학생이 쓴 학교생활종합 보고서 · 이수 과목 {{selfReport.courses.length}}개 · 과목별 탐구 {{selfReport.inquiries.length}}건 · 창체 활동 {{selfReport.activities.length}}건 · 책 {{selfReport.books.length}}권 · 보낼 글 {{prepared.chars.toLocaleString()}}자 · AI 요청 {{partPlan.length}}번</small></div><button class="text-button" @click="startNew">다른 파일</button></div>
+  <div v-else class="or-file"><FileText :size="22"/><div><strong>{{fileName}}</strong><small>{{extracted.pageCount}}쪽 읽음<template v-if="extracted.emptyPages.length"> · 글자가 없는 쪽 {{extracted.emptyPages.join(', ')}}</template> · 보낼 글 {{prepared.chars.toLocaleString()}}자 · AI 요청 {{partPlan.length}}번</small></div><button class="text-button" @click="startNew">다른 PDF</button></div>
+  <p v-if="selfMismatch" class="warn or-ocr" role="alert"><strong>다른 학생의 보고서일 수 있습니다.</strong> 보고서에 적힌 학년·반·번호({{selfReport!.basic.grade}}학년 {{selfReport!.basic.classNo}}반 {{selfReport!.basic.number}}번)가 지금 고른 학생의 학번({{studentNumber}})과 다릅니다. 맞는 학생인지 확인해 주세요.</p>
+  <GradeEditor v-if="selfReport" :model-value="gradeRows" :grade="grade" @update:model-value="setGrades"/>
   <p v-if="extracted.ocrPages.length" class="warn or-ocr" role="note"><strong>그림에서 글자를 읽은 쪽: {{extracted.ocrPages.join(', ')}}</strong> 인쇄해서 만든 PDF나 스캔본이어서 글자를 그림에서 읽었습니다. 표의 숫자·과목명과 영어 낱말이 틀리게 읽혔을 수 있고, 틀리게 읽힌 이름은 자동으로 가려지지 않을 수 있습니다. 아래 보낼 글에서 이름이 남았는지 확인하고, 남아 있으면 직접 가려 주세요. 나이스의 저장 버튼으로 받은 PDF를 쓰면 더 정확합니다.</p>
 
   <div v-if="!isFullName(studentName)&&!foundNames.length" class="or-alert or-name" role="alert">
    <AlertCircle :size="19"/>
-   <label>학생 이름을 알 수 없어 본문에 적힌 이름을 지우지 못합니다. 학생부에 적힌 학생 이름을 적어 주세요. 이름은 가리는 데만 쓰고 저장하거나 보내지 않습니다.
+   <label>학생 이름을 알 수 없어 본문에 적힌 이름을 지우지 못합니다. {{selfReport?'보고서를 쓴':'학생부에 적힌'}} 학생 이름을 적어 주세요. 이름은 가리는 데만 쓰고 저장하거나 보내지 않습니다.
     <input v-model="typedName" type="text" placeholder="예: 홍길동" autocomplete="off" aria-label="가릴 학생 이름" @change="prepare" @keydown.enter.prevent="prepare"></label>
   </div>
   <div class="or-privacy">
@@ -234,7 +274,7 @@ async function removeAll(){
   </div>
 
   <div v-if="leaks.length" class="or-alert or-leak" role="alert"><AlertCircle :size="19"/><span>개인정보가 남아 있어 보낼 수 없습니다: <template v-for="(l,i) in leaks" :key="l.label">{{i?', ':''}}{{l.label}}(“{{l.sample}}”)</template>. 위에서 해당 글자를 가려 주세요.</span></div>
-  <label class="check-label or-agree"><input v-model="agreed" type="checkbox" :disabled="leaks.length>0||needName">보낼 글을 확인했고, 개인정보를 지운 학생부 글이 서버 AI로 전송됨을 확인했습니다.</label>
+  <label class="check-label or-agree"><input v-model="agreed" type="checkbox" :disabled="leaks.length>0||needName">보낼 글을 확인했고, 개인정보를 지운 {{selfReport?'보고서':'학생부'}} 글이 서버 AI로 전송됨을 확인했습니다.</label>
   <div class="or-actions"><button class="primary" :disabled="!agreed||locked||leaks.length>0||needName" @click="run"><Sparkles :size="17"/>분석 시작</button><small>부분별로 나눠 분석합니다. 보통 2~4분 걸립니다.</small></div>
  </div>
 

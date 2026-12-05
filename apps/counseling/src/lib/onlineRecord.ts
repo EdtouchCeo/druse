@@ -185,14 +185,15 @@ const validNumber=(v?:string)=>{const n=v?.trim()||'';return /^\d{4,8}$/.test(n)
 /** 그림에서 읽은 글은 이름의 한 글자가 틀리게 읽혀도 가린다. 앞에 다른 한글이 붙지 않은 세 글자만 본다. */
 const nearNameRe=(name:string)=>new RegExp(`(?<![가-힣])(?:${[0,1,2].map(i=>name.split('').map((c,j)=>i===j?'[가-힣]':escapeRe(c)).join('\\s*')).join('|')})`,'g')
 export const OCR_NOTE='[그림에서 글자를 읽은 쪽이 있습니다. 깨진 글자와 표의 숫자·과목명은 틀리게 읽혔을 수 있습니다. 뜻이 통하지 않는 곳은 짐작해 채우지 말고 확인이 필요하다고 적습니다.]'
-export function prepareForAi(pages:string[],known:KnownIdentity={},ocrPages:number[]=[]):PreparedText{
+/** keepPreamble: 학생이 쓴 보고서처럼 첫머리에 학적 표가 없는 글은 첫 조각을 지우지 않는다. */
+export function prepareForAi(pages:string[],known:KnownIdentity={},ocrPages:number[]=[],options:{keepPreamble?:boolean}={}):PreparedText{
  const counts=new Map<string,number>()
  const bump=(label:string,n=1)=>{if(n>0)counts.set(label,(counts.get(label)||0)+n)}
  const joined=pages.map((p,i)=>`[${i+1}쪽]\n${p}`).join('\n\n')
  // 1. 통째로 빼는 항목: 다음 대항목이 나올 때까지 지우고 쪽 표시만 남긴다.
  let text=segmentRecord(joined).map((seg,index)=>{
   // 첫 대항목 앞의 학적 표(학과·반·번호·담임 이름)는 통째로 뺀다. 인적사항 제목이 읽히지 않았을 때 그 내용이 딸려 오는 것도 막는다.
-  if(index===0&&seg.key==='other'&&/담\s*임/.test(seg.text)){
+  if(!options.keepPreamble&&index===0&&seg.key==='other'&&/담\s*임/.test(seg.text)){
    bump('학적 표(반·번호·담임)')
    const marks=seg.text.split('\n').filter(l=>PAGE_MARK.test(l.trim()))
    return '[학적 표 제외]\n'+(marks.length?marks.join('\n')+'\n':'')

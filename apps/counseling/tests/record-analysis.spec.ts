@@ -298,3 +298,69 @@ test('a PDF without text (printed or scanned) is read from page images in the br
  expect(api.relay.length).toBe(0);expect(api.other).toEqual([])
  for(const call of api.server)expect(call.body,call.path).not.toContain('회귀식')
 })
+
+test('a student-written report file is analysed with teacher-entered grades: no name leaves, the source is stated, grades drive admissions',async({page})=>{
+ test.setTimeout(120000)
+ await mkdir(OUT,{recursive:true})
+ const api=await setup(page)
+ await openTool(page)
+ const self={format:'daeryun-self-report',version:1,savedAt:'2026-12-05T00:00:00.000Z',
+  basic:{grade:1,classNo:'1',number:'2',name:'합성학생',major1:'환경공학',major2:'',motive:'하천 청소를 하다가 수질에 관심이 생겼다.'},
+  courses:[{grade:1,semester:1,area:'수학',subject:'공통수학1',credits:'4',focus:true},{grade:1,semester:1,area:'과학',subject:'통합과학1',credits:'4',focus:false}],coursePlan:'',courseMissed:'',
+  inquiries:[{grade:1,semester:1,subject:'통합과학1',topic:'산성비 실험',motive:'결과가 예상과 달랐다.',did:'합성학생은 용액 농도 조건을 바꿔 다시 측정했다.',result:'오차 원인을 세 가지로 나눴다.',revised:'',output:'보고서',next:''}],
+  activities:[{area:'동아리활동',grade:1,name:'환경탐구반',period:'33시간',role:'발표',did:'하천 세 지점의 수질을 측정했다.',learned:'지점마다 값이 다르다.'}],
+  books:[{title:'침묵의 봄',subject:'통합과학1',note:'환경 문제를 다시 보게 됐다.'}],
+  community:{roles:'',helping:''},reflection:{strengths:['끝까지 해 본다','',''],gaps:['발표 준비','',''],habits:''},plan:{todo:'',ask:''}}
+ await page.getByLabel('학생이 쓴 학교생활종합 보고서 파일').setInputFiles({name:'학교생활종합보고서_1학년1반2번.drsr',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(self))})
+
+ await expect(page.getByText(/학생이 쓴 학교생활종합 보고서 · 이수 과목 2개 · 과목별 탐구 1건/)).toBeVisible()
+ // 보고서의 학년·반·번호(1-1-2)가 고른 학생의 학번(10101)과 달라 알린다.
+ await expect(page.getByText('다른 학생의 보고서일 수 있습니다.')).toBeVisible()
+ // 성적: 학생이 적은 과목으로 줄이 미리 만들어져 있고, 표를 붙여 넣으면 채워진다.
+ await expect(page.getByLabel('1번째 줄 과목',{exact:true})).toHaveValue('공통수학1')
+ await page.getByRole('button',{name:'표 붙여넣기'}).click()
+ await page.getByLabel('붙여 넣을 학년').selectOption('1')
+ await page.getByLabel('복사한 표').fill(['1\t수학\t공통수학1\t4\t87/88.4\tB\tA(59.9)\t3\t299','\t과학\t통합과학1\t4\t81/81.8\tB\tA(48.2)\t3\t299','\t국어\t공통국어1\t4\t92/86.2\tA\tA(55.2)\t3\t299','\t영어\t공통영어1\t4\t80/79.3\tB\tA(35.8)\t4\t299','\t사회\t통합사회1\t4\t87/79.9\tB\tA(31.1)\t3\t299'].join('\n'))
+ await page.getByRole('button',{name:'표 채우기'}).click()
+ await expect(page.getByText('1학년 성적 5줄을 채웠습니다.')).toBeVisible()
+ await expect(page.getByLabel('1번째 줄 석차등급')).toHaveValue('3')
+ await expect(page.getByText(/석차등급 평균 3\.20/)).toBeVisible()
+ // 직접 고칠 수도 있다.
+ await page.getByLabel('4번째 줄 석차등급').selectOption('3')
+ await expect(page.getByText(/석차등급 평균 3\.00/)).toBeVisible()
+
+ const sendText=page.getByLabel('AI로 보낼 글 전체')
+ const sent=await sendText.innerText()
+ expect(sent.startsWith('[이 글은 학교생활기록부가 아니라 학생이 직접 쓴 학교생활종합 보고서입니다.')).toBe(true)
+ for(const kept of ['하천 청소를 하다가','○○○은 용액 농도 조건을 바꿔 다시 측정했다.','성적(담임 입력)','1학년 1학기 | 수학 | 공통수학1 | 학점 4 | 원점수 87 / 과목평균 88.4 | 성취도 B | 석차등급 3 | 수강자수 299','8. 독서활동상황'])expect(sent,kept).toContain(kept)
+ for(const leaked of ['합성학생','1반','2번'])expect(sent,leaked).not.toContain(leaked)
+ await page.screenshot({path:path.join(OUT,'self-check-desktop.png'),fullPage:true})
+
+ await page.getByLabel('보낼 글을 확인했고, 개인정보를 지운 보고서 글이 서버 AI로 전송됨을 확인했습니다.').check()
+ await page.getByRole('button',{name:'분석 시작'}).click()
+ await expect(page.getByRole('navigation',{name:'보고서 차례'})).toBeVisible({timeout:30000})
+ expect(api.relay.length).toBeGreaterThan(2)
+ for(const call of api.relay){
+  const whole=JSON.stringify(call.body)
+  expect(whole).not.toContain('합성학생')
+  expect(String(call.body.prompt)).toContain('학생이 직접 쓴 학교생활종합 보고서입니다')
+ }
+ expect(api.other).toEqual([])
+ for(const call of api.server)expect(call.body,call.path).not.toContain('용액 농도')
+
+ // 화면과 인쇄물에 자료의 성격을 밝히고, 세특 대신 과목별 탐구라고 부른다.
+ await expect(page.getByText('학생이 직접 쓴 학교생활종합 보고서와 담임이 입력한 성적을 바탕으로 정리했습니다.',{exact:false}).first()).toBeVisible()
+ const tabs=page.getByRole('navigation',{name:'보고서 차례'}).getByRole('button')
+ await expect(tabs.filter({hasText:'과목별 탐구'})).toHaveCount(1)
+ // 진학 정보: 담임이 넣은 석차등급 평균(3.00)으로 견주어, AI가 고른 대학은 참고로만 남는다.
+ await tabs.filter({hasText:'진학 정보'}).click()
+ await expect(page.getByText(/석차등급 평균 3\.00 \(5등급제, 석차등급이 적힌 5과목/)).toBeVisible()
+ await expect(page.getByText(/지금 성적으로는 권하기 어렵습니다/)).toBeVisible()
+ await expect(page.getByText('기록은 맞지만 성적 차이가 커서 지금은 권하지 않는 대학·학과(참고)')).toBeVisible()
+ await page.screenshot({path:path.join(OUT,'self-admissions-desktop.png'),fullPage:true})
+ const popupPromise=page.waitForEvent('popup')
+ await page.getByRole('button',{name:'인쇄·PDF 저장'}).click()
+ const popup=await popupPromise
+ await expect(popup.getByText('학생이 직접 쓴 학교생활종합 보고서와 담임이 입력한 성적을 바탕으로 정리했습니다.',{exact:false}).first()).toBeVisible()
+ await popup.close()
+})

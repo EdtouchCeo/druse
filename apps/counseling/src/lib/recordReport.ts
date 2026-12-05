@@ -15,7 +15,11 @@ const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 export const LEVEL_MARK:Record<Level,string>={'두드러짐':'●','양호':'◐','보완 필요':'○','근거 부족':'–'}
 const LEVEL_CLASS:Record<Level,string>={'두드러짐':'strong','양호':'good','보완 필요':'gap','근거 부족':'none'}
 const badge=(level:Level)=>`<span class="rr-level ${LEVEL_CLASS[level]}"><i aria-hidden="true">${LEVEL_MARK[level]}</i>${level}</span>`
-const where=(q:Quote)=>q.verified?(q.page?`${q.page}쪽${q.section?' · '+esc(q.section):''}`:'원문 확인됨'):'원문 대조 필요'
+/** 학생이 직접 쓴 학교생활종합 보고서를 분석한 결과를 그리는 동안 true. 쪽 번호 대신 영역 이름을 쓰고, 자료의 성격을 밝힌다. */
+let selfSource=false
+const SELF_SECTION:Record<string,string>={'창의적 체험활동상황':'창의적 체험활동','교과학습발달상황':'과목별 탐구·성적','독서활동상황':'독서','기타':'기본 정보·돌아보기'}
+export const SELF_SOURCE_LINE='학생이 직접 쓴 학교생활종합 보고서와 담임이 입력한 성적을 바탕으로 정리했습니다. 학생이 쓴 내용이므로 상담에서 사실을 함께 확인합니다.'
+const where=(q:Quote)=>q.verified?(selfSource?`학생 작성 · ${esc(SELF_SECTION[q.section||'']||q.section||'보고서')}`:q.page?`${q.page}쪽${q.section?' · '+esc(q.section):''}`:'원문 확인됨'):'원문 대조 필요'
 /**
  * 내보내는 보고서(인쇄·PDF·파일)를 만드는 동안 true. 보고서에는 작성 도구의 흔적을 남기지 않는다:
  * 원문에서 확인되지 않은 인용문과 '원문 대조' 절, 만들지 못한 절은 싣지 않는다. 화면에서는 교사가 대조할 수 있게 모두 보여 준다.
@@ -47,6 +51,7 @@ function summarySection(r:RecordReport):string{
  const strengths=strengthsOf(r),gaps=gapsOf(r)
  const names=(list:ElementFinding[],none:string)=>list.length?list.map(e=>`<span class="rr-name">${elementOf(e.id).label}</span>`).join(''):`<span class="rr-muted">${none}</span>`
  return `
+ ${selfSource&&!forDocument?`<p class="rr-note">${SELF_SOURCE_LINE}</p>`:''}
  ${r.summary?`<p class="rr-lead">${esc(r.summary)}</p>`:''}
  <div class="rr-scroll"><table class="rr-table rr-matrix">
   <thead><tr><th scope="col">역량</th><th scope="col">평가 요소</th><th scope="col">살펴본 결과</th><th scope="col">기록에서 확인되는 점</th></tr></thead>
@@ -82,9 +87,9 @@ function flowSection(r:RecordReport):string{
 }
 
 function subjectsSection(r:RecordReport):string{
- if(!r.subjects.length)return empty('세부능력 및 특기사항이 적힌 과목이 없습니다.')
+ if(!r.subjects.length)return empty(selfSource?'학생이 적은 과목별 탐구가 없습니다.':'세부능력 및 특기사항이 적힌 과목이 없습니다.')
  const counts=BEHAVIORS.map(b=>r.subjects.filter(s=>s.behaviors.includes(b)).length)
- return `<p class="rr-note">${forStudent?'세부능력 및 특기사항에 내가 한 행동이 드러난 칸에 ●가 있습니다. 빈칸은 기록에 적히지 않았다는 뜻이지, 하지 않았다는 뜻이 아닙니다. 빈칸이 많은 행동은 남은 학기 수업에서 해 볼 만한 일입니다.':'세부능력 및 특기사항에 학생의 행동이 드러난 칸에 ●를 표시했습니다. 빈칸은 기록에 드러나지 않았다는 뜻이지, 하지 않았다는 뜻이 아닙니다.'}</p>
+ return `<p class="rr-note">${forStudent?'세부능력 및 특기사항에 내가 한 행동이 드러난 칸에 ●가 있습니다. 빈칸은 기록에 적히지 않았다는 뜻이지, 하지 않았다는 뜻이 아닙니다. 빈칸이 많은 행동은 남은 학기 수업에서 해 볼 만한 일입니다.':selfSource?'학생이 쓴 과목별 탐구에 행동이 드러난 칸에 ●를 표시했습니다. 빈칸은 학생이 적지 않았다는 뜻이지, 하지 않았다는 뜻이 아닙니다.':'세부능력 및 특기사항에 학생의 행동이 드러난 칸에 ●를 표시했습니다. 빈칸은 기록에 드러나지 않았다는 뜻이지, 하지 않았다는 뜻이 아닙니다.'}</p>
  <p class="rr-swipe">표를 옆으로 밀면 행동 칸이 보입니다.</p>
  <div class="rr-scroll"><table class="rr-table rr-subjects">
   <colgroup><col class="rr-c-grade"><col class="rr-c-subject"><col>${BEHAVIORS.map(()=>'<col class="rr-c-beh">').join('')}</colgroup>
@@ -173,7 +178,7 @@ function admissionsSection(r:RecordReport):string{
  const picks=a.picks.filter(p=>routeOf(p.university,p.route))
  const g=a.grade,far=picks.filter(p=>p.tier==='far'),near=picks.filter(p=>p.tier!=='far')
  const tier=(t:Tier,none:string)=>{const list=picks.filter(p=>p.tier===t);return `<h3 class="rr-sub rr-tier">${TIER_LABEL[t]}</h3>${list.length?list.map(pickCard).join(''):empty(none)}`}
- const gradeLine=g?`<p class="rr-lead"><b>성적 수준</b> 석차등급 평균 ${g.average.toFixed(2)} (${g.scale}등급제, 석차등급이 적힌 ${g.count}과목을 학점으로 가중)${g.scale===5?'':'. 9등급제 기록이어서 성적 기준은 적용하지 않았습니다.'}</p>`:`<p class="rr-lead"><b>성적 수준</b> 학생부에서 석차등급을 읽지 못해 성적 기준을 적용하지 않았습니다. 아래 대학은 기록의 맞음새만 본 것이므로 성적은 따로 견주어야 합니다.</p>`
+ const gradeLine=g?`<p class="rr-lead"><b>성적 수준</b> 석차등급 평균 ${g.average.toFixed(2)} (${g.scale}등급제, 석차등급이 적힌 ${g.count}과목을 학점으로 가중)${g.scale===5?'':'. 9등급제 기록이어서 성적 기준은 적용하지 않았습니다.'}</p>`:`<p class="rr-lead"><b>성적 수준</b> ${selfSource?'석차등급이 다섯 과목 이상 입력되지 않아':'학생부에서 석차등급을 읽지 못해'} 성적 기준을 적용하지 않았습니다. 아래 대학은 기록의 맞음새만 본 것이므로 성적은 따로 견주어야 합니다.</p>`
  const none=g&&g.scale===5&&!near.length
  const bands=(Object.keys(GRADE_LIMITS) as Band[]).map(b=>`${UNIVERSITIES.filter(u=>bandOf(u.id)===b).map(u=>esc(u.name.replace(/\(.*\)$/,''))).join('·')}은 현재 ${GRADE_LIMITS[b].now} 이하, 보완 ${GRADE_LIMITS[b].effort} 이하`).join(' / ')
  return `${scope}
@@ -228,20 +233,20 @@ const SCREEN_ONLY=new Set(['verify'])
  */
 export function reportSections(s:ReportSubject,target:'screen'|'document'='screen'):ReportSection[]{
  const r=s.report
- forDocument=target==='document'
+ forDocument=target==='document';selfSource=r.source==='self'
  try{
   const all=buildSections(s,r)
   if(!forDocument)return all
   const hasPicks=!!r.admissions&&(r.admissions.picks.some(p=>routeOf(p.university,p.route))||r.admissions.grade?.scale===5)
   return all.filter(sec=>!SCREEN_ONLY.has(sec.id)&&(sec.id!=='admissions'||hasPicks))
- }finally{forDocument=false}
+ }finally{forDocument=false;selfSource=false}
 }
 function buildSections(s:ReportSubject,r:RecordReport):ReportSection[]{
  return [
   {id:'summary',title:'한 장 요약',html:summarySection(r)},
   {id:'elements',title:'역량별 상세',html:elementsSection(r)},
   {id:'flow',title:'학년별 흐름',html:flowSection(r)},
-  {id:'subjects',title:'과목별 세특',html:subjectsSection(r)},
+  {id:'subjects',title:selfSource?'과목별 탐구':'과목별 세특',html:subjectsSection(r)},
   {id:'activities',title:'비교과 활동',html:activitiesSection(r)},
   {id:'courses',title:'이수 과목',html:coursesSection(r,s.targetMajor)},
   {id:'admissions',title:'진학 정보',html:admissionsSection(r)},
@@ -389,7 +394,7 @@ function messageHtml(text:string):string{
 /** 학생용 가이드의 절. 새로 분석하지 않고 같은 분석 결과에서 학생에게 줄 것만 고른다. */
 export function guideSections(s:ReportSubject,options:GuideOptions):ReportSection[]{
  const r=s.report
- forDocument=true;forStudent=true
+ forDocument=true;forStudent=true;selfSource=r.source==='self'
  try{
   const strengths=strengthsOf(r)
   const overview=`${r.summary?`<p class="rr-lead">${esc(r.summary)}</p>`:''}
@@ -407,7 +412,7 @@ export function guideSections(s:ReportSubject,options:GuideOptions):ReportSectio
    ...(hasPicks?[{id:'admissions',title:'진학 정보',html:admissionsSection(r)}]:[]),
    {id:'questions',title:'스스로 답해 볼 질문',html:questionsSection(r)},
   ]
- }finally{forDocument=false;forStudent=false}
+ }finally{forDocument=false;forStudent=false;selfSource=false}
 }
 /** 학생에게 주는 '○○○ 학교생활종합 가이드'. 이름 표시를 끄면 제목에서 이름을 뺀다. */
 export function buildStudentGuideHtml(s:ReportSubject,options:GuideOptions={showIdentity:true,showLevels:false,showAdmissions:false}):string{
@@ -419,7 +424,7 @@ export function buildStudentGuideHtml(s:ReportSubject,options:GuideOptions={show
  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${REPORT_CSS}${PRINT_CSS}</style></head><body>
 <div class="rp-bar"><span>${esc(title)} · 인쇄 창에서 ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</span><button type="button" onclick="window.print()">인쇄·PDF 저장</button></div>
 <header class="rp-head"><h1>${esc(title)}</h1>
-<dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></header>
+<dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${s.report.source==='self'?`<p class="rp-notice">${SELF_SOURCE_LINE}</p>`:''}</header>
 <main class="rr">${sections.map((sec,i)=>`<section class="rp-section${breaks.has(sec.id)?' rp-break':''}" id="${sec.id}"><h2><span>${i+1}</span>${sec.title}</h2>${sec.html}</section>`).join('')}</main>
 </body></html>`
 }
@@ -434,7 +439,7 @@ export function buildReportHtml(s:ReportSubject,options:ReportOptions={showIdent
  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>대륜고 학생 성장 전략 보고서${who?' · '+esc(who):''}</title><style>${REPORT_CSS}${PRINT_CSS}</style></head><body>
 <div class="rp-bar"><span>대륜고 학생 성장 전략 보고서 · 인쇄 창에서 ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</span><button type="button" onclick="window.print()">인쇄·PDF 저장</button></div>
 <header class="rp-head"><h1>대륜고 학생 성장 전략 보고서 <small style="font-size:11pt;font-weight:600;color:#475569">교사 상담용</small></h1>
-<dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></header>
+<dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${s.report.source==='self'?`<p class="rp-notice">${SELF_SOURCE_LINE}</p>`:''}</header>
 <main class="rr">${sections.map((sec,i)=>`<section class="rp-section${breaks.has(sec.id)?' rp-break':''}" id="${sec.id}"><h2><span>${i+1}</span>${sec.title}</h2>${sec.html}</section>`).join('')}</main>
 </body></html>`
 }
