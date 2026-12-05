@@ -4,7 +4,7 @@
  * 이 파일은 문자열만 만든다. 네트워크 요청을 하지 않는다.
  */
 import {BEHAVIORS,COMPETENCIES,ELEMENTS,elementOf,isAwardArea,type ElementFinding,type Level,type Quote,type RecordReport} from './recordAnalysis'
-import {ADMISSION_REVIEWED_ON,ADMISSION_YEAR,TIER_LABEL,UNIVERSITIES,fieldLabel,routeOf,universityOf,type AdmissionPick,type Tier} from './admissionAdvice'
+import {ADMISSION_REVIEWED_ON,ADMISSION_YEAR,GRADE_LIMITS,TIER_LABEL,UNIVERSITIES,bandOf,fieldGroup,fieldLabel,routeOf,universityOf,type AdmissionPick,type Band,type Tier} from './admissionAdvice'
 
 export interface ReportSubject {studentNumber:string;studentName:string;grade:number;targetMajor:string;createdAt:string;report:RecordReport}
 export interface ReportOptions {showIdentity:boolean}
@@ -106,7 +106,7 @@ function coursesSection(r:RecordReport,major:string):string{
  const grades=[1,2,3,null] as (number|null)[]
  return `<div class="rr-scroll"><table class="rr-table rr-courses">
   <thead><tr><th scope="col">학년</th><th scope="col">학생부에 나온 과목</th></tr></thead>
-  <tbody>${grades.map(g=>{const list=r.courses.filter(c=>c.grade===g);return list.length?`<tr><th scope="row" class="rr-nowrap">${g?g+'학년':'학년 미상'}</th><td>${list.map(c=>esc(c.subject)).join(', ')}</td></tr>`:''}).join('')}</tbody>
+  <tbody>${grades.map(g=>{const all=r.courses.filter(c=>c.grade===g),names=new Set(all.map(c=>c.subject));const list=all.filter(c=>!(c.subject.includes('·')&&c.subject.split('·').every(part=>names.has(part.trim()))));return list.length?`<tr><th scope="row" class="rr-nowrap">${g?g+'학년':'학년 미상'}</th><td>${list.map(c=>esc(c.subject)).join(', ')}</td></tr>`:''}).join('')}</tbody>
  </table></div>
  <div class="rr-box rr-check"><h3>권장과목과 견주기</h3><ul class="rr-checklist">
   <li>희망 전공${major?`(${esc(major)})`:''}의 대학별 권장과목을 사용 설명서 ‘진학 정보’의 대학 발표 자료에서 확인합니다.</li>
@@ -118,11 +118,39 @@ function coursesSection(r:RecordReport,major:string):string{
 const lines=(items:string[])=>items.map(esc).join('<br>')
 /** '컴퓨터 · 수학 핵심과목…'처럼 학문분야가 앞에 붙은 줄은 그 분야를 추천할 때에만 싣는다. */
 const coursesFor=(courses:string[],field:string)=>courses.filter(line=>{const m=/^([가-힣A-Za-z]{2,8}) · /.exec(line);return !m||field.includes(m[1]!)})
+/** 분야 이름에서 견줄 낱말을 뽑는다. '전기·전자공학' → 전기, 전자 */
+const fieldKeys=(field:string)=>fieldLabel(field).split(/[·\s]+/).map(w=>w.replace(/(공학|과학|학)$/,'')).filter(w=>w.length>=2)
+const STEM=['자연','공학','이공'],LIBERAL=['인문','사회','상경','경영','통합']
+const GROUP_WORDS:Record<string,string[]>={health:['의학','의예','치의','약학','간호','자연'],engineering:STEM,computing:STEM,science:STEM,humanities:LIBERAL,social_science:LIBERAL,business:LIBERAL,education:['사범','인문','통합'],arts:['예술','디자인','예체능']}
+const SCOPED=/인문|사회|상경|경영|사범|의학|의예|치의|한의|수의|약학|간호|예체능|체육|예술|디자인|자연|공학|이공|통합|언더우드|아시아|HASS|ISE/
+/**
+ * 시행계획의 줄 가운데 이 분야와 상관없는 줄을 덜어 낸다. 다른 계열·모집단위만 가리키는 줄(의학: …, 인문·통합 등: …)은 빼고,
+ * 모집단위를 길게 늘어놓은 줄은 이 분야의 모집단위만 남긴다. 분야를 정하지 않은 추천(전공 탐색)은 그대로 둔다.
+ */
+export function factsFor(items:string[],field:string):string[]{
+ const keys=fieldKeys(field)
+ if(field==='undecided'||!keys.length)return items
+ const words=[...keys,...(GROUP_WORDS[fieldGroup(field)]||[])]
+ const out:string[]=[]
+ for(const line of items){
+  const m=/^([^:：.%]{1,26})[:：]\s*(.+)$/.exec(line)
+  if(!m){out.push(line);continue}
+  const label=m[1]!,body=m[2]!
+  if(/모집단위\s*·\s*\d+$/.test(label)){
+   const mine=body.split(/,\s*/).filter(unit=>keys.some(k=>unit.includes(k)))
+   if(mine.length)out.push(`${label}: ${mine.join(', ')}`)
+   continue
+  }
+  if(!SCOPED.test(label)||words.some(w=>label.includes(w))||keys.some(k=>body.includes(k)))out.push(line)
+ }
+ return out
+}
 function pickCard(p:AdmissionPick):string{
  const u=universityOf(p.university)!,route=routeOf(p.university,p.route)!
+ const fit=(items:string[])=>lines(factsFor(items,p.field))
  const rows:[string,string][]=[
-  ['전형 방법',lines(route.selection)],['수능최저',lines(route.csat)],['면접',lines(route.interview)],['지원자격',esc(route.eligibility)],
-  ['모집단위',lines(route.groups.filter(g=>!/해당 (전형 )?모집단위$/.test(g)))],['과목 안내',lines(coursesFor(u.courses,fieldLabel(p.field)))],
+  ['전형 방법',fit(route.selection)],['수능최저',fit(route.csat)],['면접',fit(route.interview)],['지원자격',esc(route.eligibility)],
+  ['모집단위',fit(route.groups.filter(g=>!/해당 (전형 )?모집단위$/.test(g)))],['과목 안내',fit(coursesFor(u.courses,fieldLabel(p.field)))],
  ]
  const notes:[string,string][]=[['기록과 맞는 점',p.fit],['준비할 일',p.prepare],['확인할 요건',p.check]]
  return `<article class="rr-box rr-pick"><h4>${esc(u.name)}<span class="rr-tag">${esc(route.type)} · ${esc(route.name)}</span></h4>
@@ -131,6 +159,8 @@ function pickCard(p:AdmissionPick):string{
   <div class="rr-scroll"><table class="rr-table rr-route"><tbody>${rows.filter(row=>row[1]).map(([k,v])=>`<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>
   <p class="rr-muted">출처: ${ADMISSION_YEAR}학년도 ${esc(u.name)} 대학입학전형 시행계획. 원문은 사용 설명서 ‘진학 정보’의 대학 발표 자료에서 볼 수 있습니다.</p></article>`
 }
+/** 성적 차이가 커서 권하지 않는 곳은 표 한 줄로만 보여 준다. */
+const farTable=(list:AdmissionPick[])=>`<div class="rr-scroll"><table class="rr-table rr-far"><thead><tr><th scope="col">대학·전형</th><th scope="col">학과·분야</th><th scope="col">기록과 맞는 점</th><th scope="col">성적 기준</th></tr></thead><tbody>${list.map(p=>{const u=universityOf(p.university)!,route=routeOf(p.university,p.route)!;return `<tr><th scope="row">${esc(u.name)}<br><span class="rr-muted">${esc(route.name)}</span></th><td>${esc(fieldLabel(p.field))}</td><td>${esc(p.fit)}</td><td class="rr-nowrap">평균 ${GRADE_LIMITS[bandOf(p.university)].effort} 이하</td></tr>`}).join('')}</tbody></table></div>`
 function admissionsSection(r:RecordReport):string{
  const scope=`<p class="rr-note">${ADMISSION_YEAR}학년도 대학입학전형 시행계획을 기준으로, ${UNIVERSITIES.length}개 대학의 수시 학생부 위주 일반 전형 가운데 이 학생의 기록과 잘 맞는 대학·전형·분야를 골랐습니다. 표에 적은 전형 방법·수능최저·면접·지원자격은 시행계획에 실린 내용입니다(${ADMISSION_REVIEWED_ON} 확인).</p>`
  const a=r.admissions
@@ -139,13 +169,20 @@ function admissionsSection(r:RecordReport):string{
   return scope+empty(failed?'진학 정보를 만들지 못했습니다. ‘이 부분만 다시 분석’으로 다시 시도합니다.':'이 결과는 진학 정보가 추가되기 전에 분석한 것입니다. 학생부 PDF를 다시 분석하면 진학 정보를 볼 수 있습니다.')
  }
  const picks=a.picks.filter(p=>routeOf(p.university,p.route))
+ const g=a.grade,far=picks.filter(p=>p.tier==='far'),near=picks.filter(p=>p.tier!=='far')
  const tier=(t:Tier,none:string)=>{const list=picks.filter(p=>p.tier===t);return `<h3 class="rr-sub rr-tier">${TIER_LABEL[t]}</h3>${list.length?list.map(pickCard).join(''):empty(none)}`}
+ const gradeLine=g?`<p class="rr-lead"><b>성적 수준</b> 석차등급 평균 ${g.average.toFixed(2)} (${g.scale}등급제, 석차등급이 적힌 ${g.count}과목을 학점으로 가중)${g.scale===5?'':'. 9등급제 기록이어서 성적 기준은 적용하지 않았습니다.'}</p>`:`<p class="rr-lead"><b>성적 수준</b> 학생부에서 석차등급을 읽지 못해 성적 기준을 적용하지 않았습니다. 아래 대학은 기록의 맞음새만 본 것이므로 성적은 따로 견주어야 합니다.</p>`
+ const none=g&&g.scale===5&&!near.length
+ const bands=(Object.keys(GRADE_LIMITS) as Band[]).map(b=>`${UNIVERSITIES.filter(u=>bandOf(u.id)===b).map(u=>esc(u.name.replace(/\(.*\)$/,''))).join('·')}은 현재 ${GRADE_LIMITS[b].now} 이하, 보완 ${GRADE_LIMITS[b].effort} 이하`).join(' / ')
  return `${scope}
  ${a.interest?`<p class="rr-lead"><b>기록에서 읽히는 관심 분야</b> ${esc(a.interest)}</p>`:''}
- ${picks.length?tier('now','지금 기록만으로 고른 곳은 없습니다.')+tier('effort','보완을 전제로 고른 곳은 없습니다.'):empty('기록과 맞는 대학·전형을 고르지 못했습니다. 학생 정보에 관심 전공을 입력한 뒤 다시 분석해 보세요.')}
+ ${gradeLine}
+ ${none?`<div class="rr-box"><p><b>살펴본 ${UNIVERSITIES.length}개 대학의 학생부 위주 일반 전형은 지금 성적으로는 권하기 어렵습니다.</b> 석차등급 평균이 2.5 이하로 올라와야 검토 대상에 듭니다. 사용 설명서 ‘진학 정보’에서 이 목록 밖의 대학과 전형을 함께 찾아보고, 아래 ‘남은 학기 제안’의 성적 보완부터 상담합니다.</p></div>`:picks.length?tier('now','지금 성적과 기록으로 고른 곳은 없습니다.')+tier('effort','보완을 전제로 고른 곳은 없습니다.'):empty('기록과 맞는 대학·전형을 고르지 못했습니다. 학생 정보에 관심 전공을 입력한 뒤 다시 분석해 보세요.')}
+ ${far.length?`<h3 class="rr-sub rr-tier">${TIER_LABEL.far}</h3>${farTable(far)}`:''}
  <div class="rr-box rr-check"><h3>읽을 때 유의할 점</h3><ul class="rr-checklist">
-  <li>합격 가능성을 뜻하지 않습니다. 성적 합격선은 넣지 않았고, 전형 요건과 기록이 얼마나 맞는지만 살폈습니다. ${ADMISSION_YEAR}학년도는 내신 5등급제가 처음 적용되는 해여서 견줄 합격선이 아직 없습니다.</li>
-  <li>앞의 묶음은 관심 분야와 맞는 과목 이수와 탐구 기록이 이미 있는 경우이고, 뒤의 묶음은 남은 학기에 과목·기록·준비를 더 채워야 하는 경우입니다.</li>
+  <li>합격 가능성을 뜻하지 않습니다. ${ADMISSION_YEAR}학년도는 내신 5등급제가 처음 적용되는 해여서 대학별 합격선이 아직 없습니다.</li>
+  <li>성적 기준은 대학이 발표한 값이 아니라, 9등급제 때의 일반적인 합격 분포를 5등급제로 옮겨 어림한 잠정 기준입니다(석차등급 평균 기준: ${bands}). 학교의 진학 자료와 견주어 판단합니다.</li>
+  <li>‘현재’ 묶음은 성적이 기준 안에 있고 관심 분야와 맞는 과목 이수·탐구 기록이 이미 있는 경우이고, ‘보완’ 묶음은 남은 학기에 성적이나 과목·기록을 더 채워야 하는 경우입니다.</li>
   <li>살펴본 대학은 ${UNIVERSITIES.map(u=>esc(u.name)).join(', ')}입니다. 그 밖의 대학, 농어촌·기회균형처럼 지원자격이 따로 있는 전형, 논술·실기·정시는 다루지 않았습니다.</li>
   <li>모집단위가 실제로 열리는지, 모집인원과 학교장 추천 인원, 최종 요건은 대학이 발표하는 수시 모집요강에서 확인합니다. 시행계획의 내용은 모집요강에서 달라질 수 있습니다.</li>
   ${a.cautions.map(c=>`<li>${esc(c)}</li>`).join('')}
@@ -193,7 +230,7 @@ export function reportSections(s:ReportSubject,target:'screen'|'document'='scree
  try{
   const all=buildSections(s,r)
   if(!forDocument)return all
-  const hasPicks=!!r.admissions?.picks.some(p=>routeOf(p.university,p.route))
+  const hasPicks=!!r.admissions&&(r.admissions.picks.some(p=>routeOf(p.university,p.route))||r.admissions.grade?.scale===5)
   return all.filter(sec=>!SCREEN_ONLY.has(sec.id)&&(sec.id!=='admissions'||hasPicks))
  }finally{forDocument=false}
 }
@@ -326,6 +363,7 @@ body{margin:0 auto;padding:18mm 15mm;max-width:210mm;background:#fff;font-family
 .rr h3,.rr h4,.rr-sub,.rr-comp-title,.rr-tier{break-after:avoid}
 .rr p,.rr li{orphans:3;widows:3}
 .rr-pick{break-inside:auto}.rr-pick h4,.rr-pick .rr-field{break-after:avoid}.rr-pickdl{break-inside:avoid}
+.rr-first{break-inside:avoid}.rr-activities th[scope=row]{min-width:6.2em;word-break:keep-all}.rr-activities td:nth-child(3){width:22%}.rr-far th{width:24%;word-break:keep-all}.rr-far td:nth-child(2){width:16%;word-break:keep-all}
 .rr-route th{width:5.6em}.rr-route td{word-break:keep-all;overflow-wrap:anywhere}
 .rr-subjects{min-width:0}
 .rr-table{table-layout:auto}
@@ -338,13 +376,12 @@ export function buildReportHtml(s:ReportSubject,options:ReportOptions={showIdent
  const who=options.showIdentity?[s.studentNumber,s.studentName].filter(Boolean).join(' '):''
  const meta=[['학생',who||'표시하지 않음'],['학년',s.grade?`${s.grade}학년`:''],['관심 전공',s.targetMajor],['작성일',dateText(s.createdAt)]].filter(m=>m[1])
  const sections=reportSections(s,'document')
- // 한 장 요약은 첫 쪽에 혼자 두고, 표가 긴 진학 정보와 학생과 마주 앉아 쓰는 상담 질문지는 새 쪽에서 시작한다.
- const breaks=new Set(['elements','admissions','questions'])
+ // 표가 긴 진학 정보와 학생과 마주 앉아 쓰는 상담 질문지만 새 쪽에서 시작한다. 나머지는 이어 붙여 빈 쪽이 생기지 않게 한다.
+ const breaks=new Set(['admissions','questions'])
  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>대륜고 학생 성장 전략 보고서${who?' · '+esc(who):''}</title><style>${REPORT_CSS}${PRINT_CSS}</style></head><body>
 <div class="rp-bar"><span>대륜고 학생 성장 전략 보고서 · 인쇄 창에서 ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</span><button type="button" onclick="window.print()">인쇄·PDF 저장</button></div>
 <header class="rp-head"><h1>대륜고 학생 성장 전략 보고서 <small style="font-size:11pt;font-weight:600;color:#475569">교사 상담용</small></h1>
-<dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-<p class="rp-notice">학교생활기록부에 담긴 배움과 성장을 정리한 상담 자료입니다. 점수나 합격 가능성을 매긴 것이 아니며, 학생부 원문과 함께 읽습니다. 학생 개인정보가 들어 있으므로 다 쓴 인쇄물은 파쇄합니다.</p></header>
+<dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></header>
 <main class="rr">${sections.map((sec,i)=>`<section class="rp-section${breaks.has(sec.id)?' rp-break':''}" id="${sec.id}"><h2><span>${i+1}</span>${sec.title}</h2>${sec.html}</section>`).join('')}</main>
 </body></html>`
 }

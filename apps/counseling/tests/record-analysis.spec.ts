@@ -70,7 +70,7 @@ const OVERVIEW_OUT={
  threads:[{theme:'하천 수질',steps:[{grade:1,where:'동아리활동',what:'세 지점의 수질 측정'},{grade:1,where:'통합사회1',what:'오염 사례와 조례 비교'},{grade:2,where:'화학',what:'응집제와 탁도 실험'},{grade:2,where:'생명과학',what:'지표종과 수질 등급'}]}],
  cautions:[],
 }
-const ADVICE_OUT={interest:'환경 문제를 자료와 실험으로 설명하려는 관심이 이어집니다.',picks:[
+const ADVICE_OUT={grades:[4,4,3,3,4,4].map((credits,i)=>({subject:'과목'+i,credits,rank:i<2?2:1})),interest:'환경 문제를 자료와 실험으로 설명하려는 관심이 이어집니다.',picks:[
  {university:'knu',route:'knu-general',field:'environment',unit:'',tier:'현재',fit:'하천 수질 측정과 응집제 실험 기록이 환경공학과 맞습니다.',prepare:'화학 탐구를 3학년 과목에서 이어 갑니다.',check:'모집단위별 수능최저 적용 여부를 확인합니다.'},
  {university:'dgist',route:'DGIST-S01',field:'environment',unit:'기초학부',tier:'보완',fit:'자료 분석과 실험 재측정 기록이 있습니다.',prepare:'수학·과학 심화 과목의 탐구 기록을 더 쌓습니다.',check:'서류 100% 전형이므로 학생부 기록을 다시 확인합니다.'},
 ],cautions:[]}
@@ -173,7 +173,7 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  const names=['summary','elements','flow','subjects','activities','courses','admissions','plan','questions','verify']
  for(const [i,name] of names.entries()){await tabs.nth(i).click();await page.screenshot({path:path.join(OUT,`2-${i+1}-${name}-desktop.png`),fullPage:true})}
  await tabs.nth(1).click();await expect(report.getByText('3쪽 · 교과학습발달상황').first()).toBeVisible();await expect(report.getByText('원문 대조 필요')).toBeVisible()
- await tabs.nth(6).click();await expect(report.locator('.rr-pick h4').first()).toContainText('경북대학교');await expect(report.getByText('현재 기록으로 지원을 검토할 수 있는 대학·학과')).toBeVisible()
+ await tabs.nth(6).click();await expect(report.locator('.rr-pick h4').first()).toContainText('경북대학교');await expect(report.getByText('현재 성적과 기록으로 지원을 검토할 수 있는 대학·학과')).toBeVisible()
  await tabs.nth(9).click();await expect(report.getByText('이 문장은 원문에 없는 문장입니다')).toBeVisible()
 
  // 휴대폰 너비에서도 가로로 넘치지 않는다.

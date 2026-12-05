@@ -193,7 +193,7 @@ test('admission advice keeps only catalogued routes and fields, two per universi
  assert.ok(!/합격선|경쟁률|\d+명 모집/.test(CATALOG_TEXT))
  const advice=normalizeAdvice(ADVICE)
  assert.deepEqual(advice.picks.map(p=>[p.university,p.field,p.tier,p.unit]),[['dgist','environment','now','기초학부'],['knu','statistics','now',''],['knu','environment','effort','']])
- assert.deepEqual(normalizeAdvice(null),{interest:'',picks:[],cautions:[]})
+ assert.deepEqual(normalizeAdvice(null),{grade:null,interest:'',picks:[],cautions:[]})
  const {report}=await analyze()
  assert.deepEqual(report.admissions,advice);assert.deepEqual(report.parts.slice(-2).map(p=>p.id),['admissions','strategy'])
  const failed=await analyze('■ 없는 문자열')
@@ -240,7 +240,7 @@ test('report shows ten sections in order, escapes text, and can hide identity',a
  const subject={studentNumber:'10101',studentName:'김합성',grade:2,targetMajor:'환경공학',createdAt:'2026-12-04T01:00:00.000Z',report}
  assert.deepEqual(reportSections(subject).map(s=>s.title),['한 장 요약','역량별 상세','학년별 흐름','과목별 세특','비교과 활동','이수 과목','진학 정보','남은 학기 제안','상담 질문지','원문 대조'])
  const html=buildReportHtml(subject,{showIdentity:true})
- for(const text of ['경북대학교','일반학생전형','환경학·환경공학','현재 기록으로 지원을 검토할 수 있는 대학·학과','남은 학기에 보완하면 지원을 검토할 수 있는 대학·학과','합격 가능성을 뜻하지 않습니다','대륜고 학생 성장 전략 보고서','학교장 추천 인원을 확인합니다.'])assert.ok(html.includes(text),text)
+ for(const text of ['경북대학교','일반학생전형','환경학·환경공학','현재 성적과 기록으로 지원을 검토할 수 있는 대학·학과','남은 학기에 성적과 기록을 보완하면 지원을 검토할 수 있는 대학·학과','합격 가능성을 뜻하지 않습니다','대륜고 학생 성장 전략 보고서','학교장 추천 인원을 확인합니다.'])assert.ok(html.includes(text),text)
  assert.ok(!html.includes('지어낸학과'))
  assert.ok(!html.includes('<script>alert'));assert.ok(html.includes('&lt;script&gt;'))
  assert.ok(!/(?:src|href)=["']?https?:/.test(html),'외부 자원을 부르지 않는다')

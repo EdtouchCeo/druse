@@ -20,7 +20,8 @@ const TIMEOUT_MS=300_000
 /** ocrPages는 글자 정보가 없어 그림에서 글자를 읽은 쪽이다. */
 export interface ExtractedRecord {pages:string[];pageCount:number;emptyPages:number[];ocrPages:number[]}
 export interface PreparedText {text:string;removed:{label:string;count:number}[];truncated:boolean;chars:number}
-export interface KnownIdentity {name?:string;studentNumber?:string;extra?:string[]}
+/** aliases는 학생부에서 찾았거나 교사가 분석 직전에 적어 준 학생 이름이다. 전략실에 이름이 없거나 가려져 적혀 있어도 본문의 이름을 지우는 데 쓴다. */
+export interface KnownIdentity {name?:string;studentNumber?:string;extra?:string[];aliases?:string[]}
 export interface Leak {label:string;sample:string}
 
 export class OnlineRecordError extends Error {
@@ -161,6 +162,19 @@ const ID_PATTERNS:[string,RegExp][]=[
 const nameRe=(name:string)=>new RegExp(spaced(name),'g')
 const numberRe=(n:string)=>new RegExp(`(?<!\\d)${n}(?!\\d)`,'g')
 const validName=(v?:string)=>{const n=v?.trim()||'';return n.length>=2?n:''}
+const namesOf=(known:KnownIdentity)=>[...new Set([known.name,...(known.aliases||[])].map(validName).filter(Boolean))]
+/** 한글로만 된 온전한 이름인지. '안00'처럼 가려 적은 이름은 본문의 이름을 지우는 데 쓸 수 없다. */
+export const isFullName=(v?:string)=>/^[가-힣]{2,5}$/.test(v?.trim()||'')
+/** 학생부의 성명 칸과 쪽 아래 '성명' 줄에서 학생 이름을 찾는다. 찾은 이름은 가리는 데만 쓰고 어디에도 보내거나 저장하지 않는다. */
+export function detectNames(pages:string[]):string[]{
+ const found=new Map<string,number>()
+ for(const page of pages)for(const m of page.matchAll(/(?<![가-힣])성\s*명\s*[:：]?\s*([가-힣]{2,5})(?![가-힣])/g)){
+  const before=page.slice(Math.max(0,m.index-12),m.index)
+  if(/담\s*임\s*$|[부모]\s*$|보호자\s*$/.test(before))continue
+  found.set(m[1]!,(found.get(m[1]!)||0)+1)
+ }
+ return [...found].sort((a,b)=>b[1]-a[1]).map(([name])=>name).slice(0,3)
+}
 const validNumber=(v?:string)=>{const n=v?.trim()||'';return /^\d{4,8}$/.test(n)?n:''}
 
 /**
@@ -203,13 +217,13 @@ export function prepareForAi(pages:string[],known:KnownIdentity={},ocrPages:numb
  replace('성명 칸',/(성\s*명\s*[:：]?\s*)[가-힣]{2,5}/g,'$1○○○')
  replace('보호자 이름',/((?:부|모|보호자|부모)\s*(?:성명)?\s*[:：]\s*)[가-힣]{2,5}/g,'$1○○○')
  replace('담임 이름',/(담\s*임\s*(?:성\s*명\s*[:：]?|[:：])\s*)[가-힣]{2,5}/g,'$1○○○')
- // 3. 전략실에 입력된 학생 이름·학번
- const name=validName(known.name)
- if(name){
+ // 3. 학생 이름(전략실에 입력된 이름, 학생부에서 찾은 이름, 교사가 적어 준 이름)과 학번
+ for(const name of namesOf(known)){
   replace('학생 이름',nameRe(name),'○○○')
+  if(!isFullName(name)||name.length!==3)continue
   // 성을 뺀 이름만 부른 곳("길동이는", "길동 학생")
-  if(name.length===3)replace('학생 이름',new RegExp(`(?<![가-힣])${escapeRe(name.slice(1))}(?=이[가는를의도]|[은는이가의을를도과와]?[\\s,.]|에게|학생|[군양](?![가-힣]))`,'g'),'○○')
-  if(name.length===3&&ocrPages.length)replace('학생 이름(비슷하게 읽힌 것)',nearNameRe(name),'○○○')
+  replace('학생 이름',new RegExp(`(?<![가-힣])${escapeRe(name.slice(1))}(?=이[가는를의도]|[은는이가의을를도과와]?[\\s,.]|에게|학생|[군양](?![가-힣]))`,'g'),'○○')
+  if(ocrPages.length)replace('학생 이름(비슷하게 읽힌 것)',nearNameRe(name),'○○○')
  }
  const number=validNumber(known.studentNumber)
  if(number)replace('학번',numberRe(number),'[학번]')
@@ -228,7 +242,7 @@ export function prepareForAi(pages:string[],known:KnownIdentity={},ocrPages:numb
 export function findLeaks(text:string,known:KnownIdentity={}):Leak[]{
  const out:Leak[]=[]
  const add=(label:string,re:RegExp)=>{const m=text.match(re);if(m?.length)out.push({label,sample:m[0]!.slice(0,20)})}
- const name=validName(known.name);if(name)add('학생 이름',nameRe(name))
+ for(const name of namesOf(known))add('학생 이름',nameRe(name))
  const number=validNumber(known.studentNumber);if(number)add('학번',numberRe(number))
  for(const [label,re] of ID_PATTERNS)add(label,re)
  return out

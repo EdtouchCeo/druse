@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed,onMounted,ref,shallowRef,watch} from 'vue'
 import {AlertCircle,ChevronRight,Download,EyeOff,FileDown,FileText,FolderOpen,LoaderCircle,Printer,RotateCcw,ShieldCheck,Sparkles,Trash2,Upload,X} from 'lucide-vue-next'
-import {extractPdf,findLeaks,OnlineRecordError,prepareForAi,type ExtractedRecord,type PreparedText} from '../lib/onlineRecord'
+import {detectNames,extractPdf,findLeaks,isFullName,OnlineRecordError,prepareForAi,type ExtractedRecord,type PreparedText} from '../lib/onlineRecord'
 import {planParts,runAnalysis,type PartOutput} from '../lib/recordAnalysis'
 import type {StrategyDraft} from '../lib/strategyDraft'
 import {currentOwner,fileStem,fromFile,RecordStore,RecordStoreError,toFile,type StoredAnalysis} from '../lib/recordStore'
@@ -26,7 +26,11 @@ const activeSection=ref('summary'),showIdentity=ref(true),kept=ref(true),confirm
 const fileInput=ref<HTMLInputElement|null>(null),importInput=ref<HTMLInputElement|null>(null),previewBox=ref<HTMLElement|null>(null),pending=shallowRef<File|null>(null)
 let controller:AbortController|null=null
 const store=()=>new RecordStore(currentOwner())
-const known=computed(()=>({name:props.studentName,studentNumber:props.studentNumber,extra:extraWords.value}))
+// 본문의 이름을 지우려면 온전한 이름이 있어야 한다. 전략실의 이름, 학생부 성명 칸에서 찾은 이름, 교사가 여기서 적어 준 이름을 함께 쓴다.
+// 여기서 적은 이름은 이 화면의 메모리에만 두고 저장하거나 보내지 않는다.
+const foundNames=ref<string[]>([]),typedName=ref('')
+const known=computed(()=>({name:props.studentName,studentNumber:props.studentNumber,extra:extraWords.value,aliases:[...foundNames.value,typedName.value.trim()]}))
+const needName=computed(()=>!isFullName(props.studentName)&&!foundNames.value.length&&!isFullName(typedName.value))
 
 onMounted(()=>{
  if(document.getElementById('rr-style'))return
@@ -42,7 +46,7 @@ async function refresh(select?:string){
  const next=saved.value.find(a=>a.id===select)||saved.value[0]||null
  if(next){current.value=next;kept.value=true;stage.value='done'}
 }
-function clearInput(){extracted.value=null;prepared.value=null;extraWords.value=[];maskInput.value='';agreed.value=false;needPassword.value=false;password.value='';pending.value=null;fileName.value=''}
+function clearInput(){foundNames.value=[];typedName.value='';extracted.value=null;prepared.value=null;extraWords.value=[];maskInput.value='';agreed.value=false;needPassword.value=false;password.value='';pending.value=null;fileName.value=''}
 watch(()=>props.caseId,async()=>{
  controller?.abort();clearInput();error.value='';notice.value='';confirming.value='';current.value=null;stage.value='pick';activeSection.value='summary'
  await refresh()
@@ -57,7 +61,7 @@ const failedParts=computed(()=>current.value?.report.parts.filter(p=>p.state==='
 const canRetry=computed(()=>!!current.value&&failedParts.value.length>0&&working.get(props.caseId)?.analysisId===current.value.id)
 const createdText=(iso:string)=>new Date(iso).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'})
 
-function prepare(){if(extracted.value)prepared.value=prepareForAi(extracted.value.pages,known.value,extracted.value.ocrPages);agreed.value=false}
+function prepare(){if(extracted.value)foundNames.value=detectNames(extracted.value.pages);if(extracted.value)prepared.value=prepareForAi(extracted.value.pages,known.value,extracted.value.ocrPages);agreed.value=false}
 async function readFile(file:File){
  if(props.locked)return
  error.value='';notice.value='';pending.value=file;fileName.value=file.name;stage.value='reading';progress.value='PDF 글자를 읽는 중'
@@ -110,7 +114,7 @@ async function analyze(text:string,previous?:Working){
   stage.value=previous?'done':'ready'
  }finally{controller=null}
 }
-function run(){if(prepared.value&&agreed.value&&!leaks.value.length&&!props.locked)void analyze(prepared.value.text)}
+function run(){if(prepared.value&&agreed.value&&!leaks.value.length&&!needName.value&&!props.locked)void analyze(prepared.value.text)}
 function retryFailed(){const w=working.get(props.caseId);if(w&&canRetry.value)void analyze(w.text,w)}
 function cancel(){controller?.abort()}
 function startNew(){clearInput();error.value='';notice.value='';confirming.value='';stage.value='pick'}
@@ -201,6 +205,11 @@ async function removeAll(){
   <div class="or-file"><FileText :size="22"/><div><strong>{{fileName}}</strong><small>{{extracted.pageCount}}쪽 읽음<template v-if="extracted.emptyPages.length"> · 글자가 없는 쪽 {{extracted.emptyPages.join(', ')}}</template> · 보낼 글 {{prepared.chars.toLocaleString()}}자 · AI 요청 {{partPlan.length}}번</small></div><button class="text-button" @click="startNew">다른 PDF</button></div>
   <p v-if="extracted.ocrPages.length" class="warn or-ocr" role="note"><strong>그림에서 글자를 읽은 쪽: {{extracted.ocrPages.join(', ')}}</strong> 인쇄해서 만든 PDF나 스캔본이어서 글자를 그림에서 읽었습니다. 표의 숫자·과목명과 영어 낱말이 틀리게 읽혔을 수 있고, 틀리게 읽힌 이름은 자동으로 가려지지 않을 수 있습니다. 아래 보낼 글에서 이름이 남았는지 확인하고, 남아 있으면 직접 가려 주세요. 나이스의 저장 버튼으로 받은 PDF를 쓰면 더 정확합니다.</p>
 
+  <div v-if="!isFullName(studentName)&&!foundNames.length" class="or-alert or-name" role="alert">
+   <AlertCircle :size="19"/>
+   <label>학생 이름을 알 수 없어 본문에 적힌 이름을 지우지 못합니다. 학생부에 적힌 학생 이름을 적어 주세요. 이름은 가리는 데만 쓰고 저장하거나 보내지 않습니다.
+    <input v-model="typedName" type="text" placeholder="예: 홍길동" autocomplete="off" aria-label="가릴 학생 이름" @change="prepare" @keydown.enter.prevent="prepare"></label>
+  </div>
   <div class="or-privacy">
    <h3><ShieldCheck :size="18"/>자동으로 지운 정보</h3>
    <ul class="or-chips"><li v-for="item in removedText" :key="item">{{item}}</li><li v-if="!removedText.length" class="warn">자동으로 지운 정보가 없습니다. 아래 글을 꼭 확인해 주세요.</li></ul>
@@ -220,8 +229,8 @@ async function removeAll(){
   </div>
 
   <div v-if="leaks.length" class="or-alert or-leak" role="alert"><AlertCircle :size="19"/><span>개인정보가 남아 있어 보낼 수 없습니다: <template v-for="(l,i) in leaks" :key="l.label">{{i?', ':''}}{{l.label}}(“{{l.sample}}”)</template>. 위에서 해당 글자를 가려 주세요.</span></div>
-  <label class="check-label or-agree"><input v-model="agreed" type="checkbox" :disabled="leaks.length>0">보낼 글을 확인했고, 개인정보를 지운 학생부 글이 서버 AI로 전송됨을 확인했습니다.</label>
-  <div class="or-actions"><button class="primary" :disabled="!agreed||locked||leaks.length>0" @click="run"><Sparkles :size="17"/>분석 시작</button><small>부분별로 나눠 분석합니다. 보통 2~4분 걸립니다.</small></div>
+  <label class="check-label or-agree"><input v-model="agreed" type="checkbox" :disabled="leaks.length>0||needName">보낼 글을 확인했고, 개인정보를 지운 학생부 글이 서버 AI로 전송됨을 확인했습니다.</label>
+  <div class="or-actions"><button class="primary" :disabled="!agreed||locked||leaks.length>0||needName" @click="run"><Sparkles :size="17"/>분석 시작</button><small>부분별로 나눠 분석합니다. 보통 2~4분 걸립니다.</small></div>
  </div>
 
  <!-- 분석 중 -->
