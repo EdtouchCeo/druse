@@ -21,6 +21,8 @@ const where=(q:Quote)=>q.verified?(q.page?`${q.page}쪽${q.section?' · '+esc(q.
  * 원문에서 확인되지 않은 인용문과 '원문 대조' 절, 만들지 못한 절은 싣지 않는다. 화면에서는 교사가 대조할 수 있게 모두 보여 준다.
  */
 let forDocument=false
+/** 학생에게 주는 '학교생활종합 가이드'를 만드는 동안 true. 교사만 볼 내용(상담 우선순위, 성적 차이로 권하지 않는 대학)은 싣지 않는다. */
+let forStudent=false
 const quoteList=(all:Quote[])=>{const quotes=forDocument?all.filter(q=>q.verified):all;return quotes.length?`<ul class="rr-quotes">${quotes.map(q=>`<li class="${q.verified?'':'unverified'}"><q>${esc(q.text)}</q><span>${where(q)}</span></li>`).join('')}</ul>`:''}
 const gradeText=(g:number|null)=>g?`${g}학년`:'–'
 const firstSentence=(s:string)=>{const m=/^.*?[.!?](?=\s|$)/.exec(s.trim());const t=(m?m[0]:s).trim();return t.length>90?t.slice(0,88)+'…':t}
@@ -82,7 +84,7 @@ function flowSection(r:RecordReport):string{
 function subjectsSection(r:RecordReport):string{
  if(!r.subjects.length)return empty('세부능력 및 특기사항이 적힌 과목이 없습니다.')
  const counts=BEHAVIORS.map(b=>r.subjects.filter(s=>s.behaviors.includes(b)).length)
- return `<p class="rr-note">세부능력 및 특기사항에 학생의 행동이 드러난 칸에 ●를 표시했습니다. 빈칸은 기록에 드러나지 않았다는 뜻이지, 하지 않았다는 뜻이 아닙니다.</p>
+ return `<p class="rr-note">${forStudent?'세부능력 및 특기사항에 내가 한 행동이 드러난 칸에 ●가 있습니다. 빈칸은 기록에 적히지 않았다는 뜻이지, 하지 않았다는 뜻이 아닙니다. 빈칸이 많은 행동은 남은 학기 수업에서 해 볼 만한 일입니다.':'세부능력 및 특기사항에 학생의 행동이 드러난 칸에 ●를 표시했습니다. 빈칸은 기록에 드러나지 않았다는 뜻이지, 하지 않았다는 뜻이 아닙니다.'}</p>
  <p class="rr-swipe">표를 옆으로 밀면 행동 칸이 보입니다.</p>
  <div class="rr-scroll"><table class="rr-table rr-subjects">
   <colgroup><col class="rr-c-grade"><col class="rr-c-subject"><col>${BEHAVIORS.map(()=>'<col class="rr-c-beh">').join('')}</colgroup>
@@ -178,7 +180,7 @@ function admissionsSection(r:RecordReport):string{
  ${a.interest?`<p class="rr-lead"><b>기록에서 읽히는 관심 분야</b> ${esc(a.interest)}</p>`:''}
  ${gradeLine}
  ${none?`<div class="rr-box"><p><b>살펴본 ${UNIVERSITIES.length}개 대학의 학생부 위주 일반 전형은 지금 성적으로는 권하기 어렵습니다.</b> 석차등급 평균이 2.5 이하로 올라와야 검토 대상에 듭니다. 사용 설명서 ‘진학 정보’에서 이 목록 밖의 대학과 전형을 함께 찾아보고, 아래 ‘남은 학기 제안’의 성적 보완부터 상담합니다.</p></div>`:picks.length?tier('now','지금 성적과 기록으로 고른 곳은 없습니다.')+tier('effort','보완을 전제로 고른 곳은 없습니다.'):empty('기록과 맞는 대학·전형을 고르지 못했습니다. 학생 정보에 관심 전공을 입력한 뒤 다시 분석해 보세요.')}
- ${far.length?`<h3 class="rr-sub rr-tier">${TIER_LABEL.far}</h3>${farTable(far)}`:''}
+ ${far.length&&!forStudent?`<h3 class="rr-sub rr-tier">${TIER_LABEL.far}</h3>${farTable(far)}`:''}
  <div class="rr-box rr-check"><h3>읽을 때 유의할 점</h3><ul class="rr-checklist">
   <li>합격 가능성을 뜻하지 않습니다. ${ADMISSION_YEAR}학년도는 내신 5등급제가 처음 적용되는 해여서 대학별 합격선이 아직 없습니다.</li>
   <li>성적 기준은 대학이 발표한 값이 아니라, 9등급제 때의 일반적인 합격 분포를 5등급제로 옮겨 어림한 잠정 기준입니다(석차등급 평균 기준: ${bands}). 학교의 진학 자료와 견주어 판단합니다.</li>
@@ -200,9 +202,9 @@ function questionsSection(r:RecordReport):string{
  const add=(topic:string,question:string)=>{const q=question.trim();if(q&&!seen.has(q)){seen.add(q);rows.push({topic,question:q})}}
  for(const p of r.priorities)add(plainTitle(p.title),p.question)
  for(const e of r.elements)for(const q of (e.questions.length?e.questions:[elementOf(e.id).ask]).slice(0,1))add(elementOf(e.id).label,q)
- return `<p class="rr-note">상담에서 먼저 다룰 것부터 차례로 실었습니다. 학생의 답은 오른쪽 칸에 적습니다.</p>
+ return `<p class="rr-note">${forStudent?'선생님과 상담하기 전에 오른쪽 칸에 답을 적어 봅니다. 기억나는 장면을 한두 문장으로 쓰면 됩니다.':'상담에서 먼저 다룰 것부터 차례로 실었습니다. 학생의 답은 오른쪽 칸에 적습니다.'}</p>
  <div class="rr-scroll"><table class="rr-table rr-questions">
-  <thead><tr><th scope="col">번호</th><th scope="col">질문</th><th scope="col">학생의 답·메모</th></tr></thead>
+  <thead><tr><th scope="col">번호</th><th scope="col">질문</th><th scope="col">${forStudent?'나의 답':'학생의 답·메모'}</th></tr></thead>
   <tbody>${rows.map((q,i)=>`<tr><td class="rr-dot">${i+1}</td><td><span class="rr-source rr-block">${esc(q.topic)}</span>${esc(q.question)}</td><td class="rr-memo"></td></tr>`).join('')}</tbody>
  </table></div>`
 }
@@ -370,6 +372,57 @@ body{margin:0 auto;padding:18mm 15mm;max-width:210mm;background:#fff;font-family
 @media print{.rr-swipe{display:none!important}html{background:#fff}body{padding:0;max-width:none;width:auto}.rp-bar{display:none}.rr-scroll{overflow:visible}.rr{font-size:10pt;line-height:1.6}.rp-head h1{font-size:17pt}.rp-section>h2{font-size:12.5pt}.rr-table{font-size:.93em}.rr-table th,.rr-table td{padding:.3em .45em}.rr-route{font-size:.86em}.rr-lead{padding:.6em .9em}a{color:inherit;text-decoration:none}}
 @media(max-width:760px){body{padding:16px}.rp-bar{margin:-16px -16px 16px}}
 `
+
+export interface GuideOptions {showIdentity:boolean;showLevels:boolean;showAdmissions:boolean}
+/** 전략 초안의 '학생에게 직접 말하는 안내'. 줄 단위로 옮기고 '- '로 시작하는 줄은 목록으로 묶는다. */
+function messageHtml(text:string):string{
+ const out:string[]=[];let items:string[]=[]
+ const flush=()=>{if(items.length){out.push(`<ul class="rr-checklist">${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`);items=[]}}
+ for(const raw of text.split('\n')){
+  const line=raw.trim()
+  if(!line){flush();continue}
+  const m=/^[-·•]\s*(.+)$/.exec(line)
+  if(m)items.push(m[1]!);else{flush();out.push(line.length<=24&&!/[.?!다요]$/.test(line)?`<h3 class="rr-sub">${esc(line)}</h3>`:`<p>${esc(line)}</p>`)}
+ }
+ flush();return out.join('')
+}
+/** 학생용 가이드의 절. 새로 분석하지 않고 같은 분석 결과에서 학생에게 줄 것만 고른다. */
+export function guideSections(s:ReportSubject,options:GuideOptions):ReportSection[]{
+ const r=s.report
+ forDocument=true;forStudent=true
+ try{
+  const strengths=strengthsOf(r)
+  const overview=`${r.summary?`<p class="rr-lead">${esc(r.summary)}</p>`:''}
+  ${strengths.length?`<h3 class="rr-sub">기록에서 돋보이는 점</h3><ul class="rr-plan">${strengths.map(e=>`<li><b>${elementOf(e.id).label}</b><p>${esc(e.comments[0]?.text||'')}</p>${quoteList(e.evidence.slice(0,2))}</li>`).join('')}</ul>`:''}
+  ${options.showLevels?`<h3 class="rr-sub">평가 요소별로 본 내 기록</h3><div class="rr-scroll"><table class="rr-table rr-matrix"><thead><tr><th scope="col">역량</th><th scope="col">평가 요소</th><th scope="col">살펴본 결과</th><th scope="col">기록에서 확인되는 점</th></tr></thead><tbody>${COMPETENCIES.map(c=>{const list=r.elements.filter(e=>elementOf(e.id).competency===c.id);return list.map((e,i)=>`<tr>${i===0?`<th scope="rowgroup" rowspan="${list.length}" class="rr-comp">${c.label}</th>`:''}<th scope="row">${elementOf(e.id).label}</th><td class="rr-nowrap">${badge(e.level)}</td><td>${esc(firstSentence(e.comments[0]?.text||''))||'<span class="rr-muted">기록만으로는 알기 어렵습니다.</span>'}</td></tr>`).join('')}).join('')}</tbody></table></div><p class="rr-legend">${(Object.keys(LEVEL_MARK) as Level[]).map(l=>badge(l)).join(' ')} <span>‘근거 부족’은 못했다는 뜻이 아닙니다. 기록에 적힌 내용이 적어 알기 어렵다는 뜻입니다.</span></p>`:''}`
+  const message=r.strategy?.strategy.student_message?.trim()
+  const todo=`${message?messageHtml(message):''}${r.suggestions.length?`${message?'<h3 class="rr-sub">남은 학기에 해 볼 일</h3>':''}${planSection(r)}`:message?'':empty('남은 학기 제안이 없습니다.')}`
+  const hasPicks=options.showAdmissions&&!!r.admissions?.picks.some(p=>p.tier!=='far'&&routeOf(p.university,p.route))
+  return [
+   {id:'summary',title:'나의 기록 한눈에',html:overview},
+   {id:'flow',title:'학년별로 달라진 점',html:flowSection(r)},
+   {id:'subjects',title:'과목별로 내가 한 일',html:subjectsSection(r)},
+   {id:'activities',title:'창체·봉사에서 한 일',html:activitiesSection(r)},
+   {id:'plan',title:'남은 학기에 해 볼 일',html:todo},
+   ...(hasPicks?[{id:'admissions',title:'진학 정보',html:admissionsSection(r)}]:[]),
+   {id:'questions',title:'스스로 답해 볼 질문',html:questionsSection(r)},
+  ]
+ }finally{forDocument=false;forStudent=false}
+}
+/** 학생에게 주는 '○○○ 학교생활종합 가이드'. 이름 표시를 끄면 제목에서 이름을 뺀다. */
+export function buildStudentGuideHtml(s:ReportSubject,options:GuideOptions={showIdentity:true,showLevels:false,showAdmissions:false}):string{
+ const name=options.showIdentity?s.studentName.trim():''
+ const title=`${name?name+' ':''}학교생활종합 가이드`
+ const meta=[['학번',options.showIdentity?s.studentNumber:''],['학년',s.grade?`${s.grade}학년`:''],['관심 전공',s.targetMajor],['작성일',dateText(s.createdAt)]].filter(m=>m[1])
+ const sections=guideSections(s,options)
+ const breaks=new Set(['admissions','questions'])
+ return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${REPORT_CSS}${PRINT_CSS}</style></head><body>
+<div class="rp-bar"><span>${esc(title)} · 인쇄 창에서 ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</span><button type="button" onclick="window.print()">인쇄·PDF 저장</button></div>
+<header class="rp-head"><h1>${esc(title)}</h1>
+<dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></header>
+<main class="rr">${sections.map((sec,i)=>`<section class="rp-section${breaks.has(sec.id)?' rp-break':''}" id="${sec.id}"><h2><span>${i+1}</span>${sec.title}</h2>${sec.html}</section>`).join('')}</main>
+</body></html>`
+}
 
 /** 혼자 열 수 있는 보고서 문서(HTML). 인쇄하거나 PDF로 저장하거나 파일로 보관한다. 외부 자원을 부르지 않는다. */
 export function buildReportHtml(s:ReportSubject,options:ReportOptions={showIdentity:true}):string{

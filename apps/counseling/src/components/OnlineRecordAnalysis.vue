@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import {computed,onMounted,ref,shallowRef,watch} from 'vue'
-import {AlertCircle,ChevronRight,Download,EyeOff,FileDown,FileText,FolderOpen,LoaderCircle,Printer,RotateCcw,ShieldCheck,Sparkles,Trash2,Upload,X} from 'lucide-vue-next'
+import {AlertCircle,BookOpen,ChevronRight,Download,EyeOff,FileDown,FileText,FolderOpen,LoaderCircle,Printer,RotateCcw,ShieldCheck,Sparkles,Trash2,Upload,X} from 'lucide-vue-next'
 import {detectNames,extractPdf,findLeaks,isFullName,OnlineRecordError,prepareForAi,type ExtractedRecord,type PreparedText} from '../lib/onlineRecord'
 import {planParts,runAnalysis,type PartOutput} from '../lib/recordAnalysis'
 import type {StrategyDraft} from '../lib/strategyDraft'
 import {currentOwner,fileStem,fromFile,RecordStore,RecordStoreError,toFile,type StoredAnalysis} from '../lib/recordStore'
-import {buildReportHtml,REPORT_CSS,reportSections} from '../lib/recordReport'
+import {buildReportHtml,buildStudentGuideHtml,REPORT_CSS,reportSections} from '../lib/recordReport'
 import explorer from '../assets/daeryuni/pose_explore.webp'
 import maker from '../assets/daeryuni/pose_maker.webp'
 
@@ -127,13 +127,18 @@ function download(name:string,content:string,type:string){
  setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
 const reportHtml=()=>buildReportHtml(current.value!,{showIdentity:showIdentity.value})
-function printReport(){
- if(!current.value)return
+// 학생용 가이드: 같은 분석 결과에서 학생에게 줄 내용만 골라 인쇄한다. 판정 표시와 진학 정보는 교사가 켰을 때만 넣는다.
+const guideLevels=ref(false),guideAdmissions=ref(false)
+const guideHtml=()=>buildStudentGuideHtml(current.value!,{showIdentity:showIdentity.value,showLevels:guideLevels.value,showAdmissions:guideAdmissions.value})
+function openPrint(html:string){
  const w=window.open('','_blank')
- if(!w){error.value='팝업이 막혀 보고서 창을 열지 못했습니다. 팝업을 허용하거나 ‘보고서 파일 저장’을 눌러 주세요.';return}
- w.document.open();w.document.write(reportHtml());w.document.close()
+ if(!w){error.value='팝업이 막혀 인쇄 창을 열지 못했습니다. 팝업을 허용하거나 파일 저장 단추를 눌러 주세요.';return}
+ w.document.open();w.document.write(html);w.document.close()
  w.focus();setTimeout(()=>w.print(),400)
 }
+function printReport(){if(current.value)openPrint(reportHtml())}
+function printGuide(){if(current.value)openPrint(guideHtml())}
+function saveGuideFile(){if(current.value)download(fileStem(current.value)+'_학교생활종합가이드.html',guideHtml(),'text/html;charset=utf-8')}
 function saveReportFile(){if(current.value)download(fileStem(current.value)+'_보고서.html',reportHtml(),'text/html;charset=utf-8')}
 function saveBackup(){if(current.value)download(fileStem(current.value)+'_백업.json',JSON.stringify(toFile(current.value),null,1),'application/json')}
 async function importBackup(event:Event){
@@ -253,6 +258,13 @@ async function removeAll(){
     <button class="secondary" @click="saveReportFile"><FileDown :size="17"/>보고서 파일 저장</button>
     <button class="secondary" @click="saveBackup"><Download :size="17"/>백업 파일 저장</button>
     <label class="check-label or-identity"><input v-model="showIdentity" type="checkbox">보고서에 이름·학번 표시</label>
+   </div>
+   <div class="or-toolbar or-guide" role="group" aria-label="학생용 학교생활종합 가이드">
+    <strong><BookOpen :size="17"/>학생에게 줄 가이드</strong>
+    <button class="secondary" @click="printGuide"><Printer :size="17"/>학생용 가이드 인쇄</button>
+    <button class="secondary" @click="saveGuideFile"><FileDown :size="17"/>가이드 파일 저장</button>
+    <label class="check-label or-identity"><input v-model="guideLevels" type="checkbox">평가 요소별 결과 넣기</label>
+    <label class="check-label or-identity"><input v-model="guideAdmissions" type="checkbox">진학 정보 넣기</label>
    </div>
    <div v-if="failedParts.length" class="or-partial"><AlertCircle :size="18"/><span>분석하지 못한 부분이 있습니다: {{failedParts.map(p=>p.label).join(', ')}}</span><button v-if="canRetry" class="secondary compact" :disabled="locked" @click="retryFailed"><RotateCcw :size="15"/>이 부분만 다시 분석</button><small v-else>다시 분석하려면 PDF를 새로 올려 주세요.</small></div>
   </div>

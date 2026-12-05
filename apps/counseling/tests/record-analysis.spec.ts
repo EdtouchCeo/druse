@@ -194,6 +194,26 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  await writeFile(path.join(OUT,'report.html'),await popup.content())
  await popup.close()
 
+ // 학생용 가이드: 이름이 제목에 들어가고, 교사만 볼 절과 진학 정보(기본 꺼짐)는 빠진다.
+ const guidePromise=page.waitForEvent('popup')
+ await page.getByRole('button',{name:'학생용 가이드 인쇄'}).click()
+ const guide=await guidePromise
+ await expect(guide.getByRole('heading',{name:'합성학생 학교생활종합 가이드'})).toBeVisible()
+ const guideText=await guide.locator('body').innerText()
+ for(const kept of ['나의 기록 한눈에','학년별로 달라진 점','과목별로 내가 한 일','남은 학기에 해 볼 일','스스로 답해 볼 질문','먼저 준비할 것','측정 기록을 다시 읽어 봅니다'])expect(guideText,kept).toContain(kept)
+ for(const hidden of ['상담에서 먼저 다룰 것','원문 대조','진학 정보','교사 상담용','경북대학교','두드러짐'])expect(guideText,hidden).not.toContain(hidden)
+ expect(guideText).not.toMatch(/(?<![A-Za-z])AI(?![A-Za-z])|서버/)
+ await writeFile(path.join(OUT,'guide.pdf'),await guide.pdf({preferCSSPageSize:true,printBackground:true}))
+ await guide.close()
+ await page.getByLabel('평가 요소별 결과 넣기').check();await page.getByLabel('진학 정보 넣기').check()
+ const fullPromise=page.waitForEvent('popup')
+ await page.getByRole('button',{name:'학생용 가이드 인쇄'}).click()
+ const full=await fullPromise
+ const fullText=await full.locator('body').innerText()
+ for(const kept of ['평가 요소별로 본 내 기록','두드러짐','진학 정보','경북대학교'])expect(fullText,kept).toContain(kept)
+ expect(fullText).not.toContain('지금은 권하지 않는')
+ await full.close()
+
  // 내려받기: 보고서 파일과 백업 파일
  const [reportFile]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'보고서 파일 저장'}).click()])
  expect(reportFile.suggestedFilename()).toMatch(/^학생부분석_10101_\d{4}-\d{2}-\d{2}_보고서\.html$/)
