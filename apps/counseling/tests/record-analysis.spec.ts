@@ -194,6 +194,21 @@ test('teacher analyses a synthetic record: redacted text only goes to the AI rel
  await writeFile(path.join(OUT,'report.html'),await popup.content())
  await popup.close()
 
+ // 요약판: 다섯 절만 싣고, 진학 정보는 표 한 장으로 줄인다.
+ await page.getByLabel('요약판으로 인쇄·저장').check()
+ const briefPromise=page.waitForEvent('popup')
+ await page.getByRole('button',{name:'인쇄·PDF 저장'}).click()
+ const brief=await briefPromise
+ await expect(brief.getByRole('heading',{name:/대륜고 학생 성장 전략 보고서 교사 상담용 · 요약판/})).toBeVisible()
+ expect(await brief.locator('section.rp-section h2').allInnerTexts()).toEqual(['1한 장 요약','2학년별 흐름','3진학 정보','4남은 학기 제안','5상담 질문지'])
+ const briefText=await brief.locator('body').innerText()
+ for(const kept of ['경북대학교','현재','보완','석차등급 평균','합격 가능성을 뜻하지 않으며'])expect(briefText,kept).toContain(kept)
+ for(const dropped of ['역량별 상세','과목별 세특','이수 과목','지원자격','고교 졸업(예정)','출처: 2028학년도'])expect(briefText,dropped).not.toContain(dropped)
+ const briefPdf=await brief.pdf({preferCSSPageSize:true,printBackground:true})
+ await writeFile(path.join(OUT,'report-brief.pdf'),briefPdf)
+ await brief.close()
+ await page.getByLabel('요약판으로 인쇄·저장').uncheck()
+
  // 학생용 가이드: 이름이 제목에 들어가고, 교사만 볼 절과 진학 정보(기본 꺼짐)는 빠진다.
  const guidePromise=page.waitForEvent('popup')
  await page.getByRole('button',{name:'학생용 가이드 인쇄'}).click()

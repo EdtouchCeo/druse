@@ -7,7 +7,8 @@ import {BEHAVIORS,COMPETENCIES,ELEMENTS,elementOf,isAwardArea,type ElementFindin
 import {ADMISSION_REVIEWED_ON,ADMISSION_YEAR,GRADE_LIMITS,TIER_LABEL,UNIVERSITIES,bandOf,fieldGroup,fieldLabel,routeOf,universityOf,type AdmissionPick,type Band,type Tier} from './admissionAdvice'
 
 export interface ReportSubject {studentNumber:string;studentName:string;grade:number;targetMajor:string;createdAt:string;report:RecordReport}
-export interface ReportOptions {showIdentity:boolean}
+/** brief: 요약판. 한 장 요약, 학년별 흐름, 진학 정보 요약, 남은 학기 제안, 상담 질문지만 싣는다. */
+export interface ReportOptions {showIdentity:boolean;brief?:boolean}
 export interface ReportSection {id:string;title:string;html:string}
 
 const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!)
@@ -27,7 +28,11 @@ const where=(q:Quote)=>q.verified?(selfSource?`학생 작성 · ${esc(SELF_SECTI
 let forDocument=false
 /** 학생에게 주는 '학교생활종합 가이드'를 만드는 동안 true. 교사만 볼 내용(상담 우선순위, 성적 차이로 권하지 않는 대학)은 싣지 않는다. */
 let forStudent=false
-const quoteList=(all:Quote[])=>{const quotes=forDocument?all.filter(q=>q.verified):all;return quotes.length?`<ul class="rr-quotes">${quotes.map(q=>`<li class="${q.verified?'':'unverified'}"><q>${esc(q.text)}</q><span>${where(q)}</span></li>`).join('')}</ul>`:''}
+/** 요약판을 만드는 동안 true. 진학 정보를 표 한 장으로 줄인다. */
+let briefDoc=false
+/** 인쇄물에서 한 요소에 싣는 근거 인용의 수. 화면에서는 모두 보여 준다. */
+const PRINT_QUOTES=3
+const quoteList=(all:Quote[])=>{const quotes=forDocument?all.filter(q=>q.verified).slice(0,PRINT_QUOTES):all;return quotes.length?`<ul class="rr-quotes">${quotes.map(q=>`<li class="${q.verified?'':'unverified'}"><q>${esc(q.text)}</q><span>${where(q)}</span></li>`).join('')}</ul>`:''}
 const gradeText=(g:number|null)=>g?`${g}학년`:'–'
 const firstSentence=(s:string)=>{const m=/^.*?[.!?](?=\s|$)/.exec(s.trim());const t=(m?m[0]:s).trim();return t.length>90?t.slice(0,88)+'…':t}
 const empty=(text:string)=>`<p class="rr-empty">${text}</p>`
@@ -181,6 +186,15 @@ function admissionsSection(r:RecordReport):string{
  const gradeLine=g?`<p class="rr-lead"><b>성적 수준</b> 석차등급 평균 ${g.average.toFixed(2)} (${g.scale}등급제, 석차등급이 적힌 ${g.count}과목을 학점으로 가중)${g.scale===5?'':'. 9등급제 기록이어서 성적 기준은 적용하지 않았습니다.'}</p>`:`<p class="rr-lead"><b>성적 수준</b> ${selfSource?'석차등급이 다섯 과목 이상 입력되지 않아':'학생부에서 석차등급을 읽지 못해'} 성적 기준을 적용하지 않았습니다. 아래 대학은 기록의 맞음새만 본 것이므로 성적은 따로 견주어야 합니다.</p>`
  const none=g&&g.scale===5&&!near.length
  const bands=(Object.keys(GRADE_LIMITS) as Band[]).map(b=>`${UNIVERSITIES.filter(u=>bandOf(u.id)===b).map(u=>esc(u.name.replace(/\(.*\)$/,''))).join('·')}은 현재 ${GRADE_LIMITS[b].now} 이하, 보완 ${GRADE_LIMITS[b].effort} 이하`).join(' / ')
+ if(briefDoc){
+  const tierName:Record<Tier,string>={now:'현재',effort:'보완',far:'참고'}
+  const rows=near.map(p=>{const u=universityOf(p.university)!,route=routeOf(p.university,p.route)!;return `<tr><td class="rr-nowrap">${tierName[p.tier]}</td><th scope="row">${esc(u.name)}<br><span class="rr-muted">${esc(route.name)}</span></th><td>${esc(fieldLabel(p.field))}${p.unit?`<br>${esc(p.unit)}`:''}</td><td>${esc(p.fit)}</td><td>${esc(p.check||p.prepare)}</td></tr>`}).join('')
+  return `${a.interest?`<p class="rr-lead"><b>기록에서 읽히는 관심 분야</b> ${esc(a.interest)}</p>`:''}
+  ${gradeLine}
+  ${none?`<div class="rr-box"><p><b>살펴본 ${UNIVERSITIES.length}개 대학의 학생부 위주 일반 전형은 지금 성적으로는 권하기 어렵습니다.</b> 이 목록 밖의 대학과 전형을 함께 찾아봅니다.</p></div>`:near.length?`<div class="rr-scroll"><table class="rr-table rr-brief"><thead><tr><th scope="col">묶음</th><th scope="col">대학·전형</th><th scope="col">학과·분야</th><th scope="col">기록과 맞는 점</th><th scope="col">확인할 것</th></tr></thead><tbody>${rows}</tbody></table></div>`:empty('기록과 맞는 대학·전형을 고르지 못했습니다.')}
+  ${far.length?`<p class="rr-muted">성적 차이가 커서 지금은 권하지 않는 곳(참고): ${far.map(p=>esc(universityOf(p.university)!.name.replace(/\(.*\)$/,''))).filter((n,i,all)=>all.indexOf(n)===i).join(', ')}</p>`:''}
+  <p class="rr-muted">‘현재’는 성적과 기록이 지금 맞는 곳, ‘보완’은 남은 학기에 성적이나 기록을 더 채워야 하는 곳입니다. 합격 가능성을 뜻하지 않으며, 성적 기준은 잠정 기준입니다. 전형 방법·수능최저·면접은 전체판과 대학 모집요강에서 확인합니다.</p>`
+ }
  return `${scope}
  ${a.interest?`<p class="rr-lead"><b>기록에서 읽히는 관심 분야</b> ${esc(a.interest)}</p>`:''}
  ${gradeLine}
@@ -227,6 +241,7 @@ function verifySection(r:RecordReport):string{
 
 /** 화면에만 두는 절. 내보내는 보고서에는 싣지 않는다. */
 const SCREEN_ONLY=new Set(['verify'])
+const BRIEF=new Set(['summary','flow','admissions','plan','questions'])
 /**
  * 보고서의 절. 화면 탭과 인쇄물이 이 순서를 함께 쓴다.
  * target이 'document'이면 내보내는 보고서용이다: 원문 대조 절과 확인되지 않은 인용문, 내용이 없는 진학 정보를 뺀다.
@@ -237,6 +252,7 @@ export function reportSections(s:ReportSubject,target:'screen'|'document'='scree
  try{
   const all=buildSections(s,r)
   if(!forDocument)return all
+  if(briefDoc)return all.filter(sec=>BRIEF.has(sec.id)&&(sec.id!=='admissions'||!!r.admissions))
   const hasPicks=!!r.admissions&&(r.admissions.picks.some(p=>routeOf(p.university,p.route))||r.admissions.grade?.scale===5)
   return all.filter(sec=>!SCREEN_ONLY.has(sec.id)&&(sec.id!=='admissions'||hasPicks))
  }finally{forDocument=false;selfSource=false}
@@ -370,7 +386,7 @@ body{margin:0 auto;padding:18mm 15mm;max-width:210mm;background:#fff;font-family
 .rr h3,.rr h4,.rr-sub,.rr-comp-title,.rr-tier{break-after:avoid}
 .rr p,.rr li{orphans:3;widows:3}
 .rr-pick{break-inside:auto}.rr-pick h4,.rr-pick .rr-field{break-after:avoid}.rr-pickdl{break-inside:avoid}
-.rr-first{break-inside:avoid}.rr-activities th[scope=row]{min-width:6.2em;word-break:keep-all}.rr-activities td:nth-child(3){width:22%}.rr-far th{width:24%;word-break:keep-all}.rr-far td:nth-child(2){width:16%;word-break:keep-all}
+.rr-first{break-inside:avoid}.rr-brief{table-layout:fixed}.rr-brief thead th:first-child{width:3.6em}.rr-brief thead th:nth-child(2){width:23%}.rr-brief thead th:nth-child(3){width:16%}.rr-brief td:first-child{font-weight:700;text-align:center}.rr-brief th{word-break:keep-all}.rr-brief td:nth-child(3){width:15%;word-break:keep-all}.rr-activities th[scope=row]{min-width:6.2em;word-break:keep-all}.rr-activities td:nth-child(3){width:22%}.rr-far th{width:24%;word-break:keep-all}.rr-far td:nth-child(2){width:16%;word-break:keep-all}
 .rr-route th{width:5.6em}.rr-route td{word-break:keep-all;overflow-wrap:anywhere}
 .rr-subjects{min-width:0}
 .rr-table{table-layout:auto}
@@ -433,12 +449,15 @@ export function buildStudentGuideHtml(s:ReportSubject,options:GuideOptions={show
 export function buildReportHtml(s:ReportSubject,options:ReportOptions={showIdentity:true}):string{
  const who=options.showIdentity?[s.studentNumber,s.studentName].filter(Boolean).join(' '):''
  const meta=[['학생',who||'표시하지 않음'],['학년',s.grade?`${s.grade}학년`:''],['관심 전공',s.targetMajor],['작성일',dateText(s.createdAt)]].filter(m=>m[1])
- const sections=reportSections(s,'document')
- // 표가 긴 진학 정보와 학생과 마주 앉아 쓰는 상담 질문지만 새 쪽에서 시작한다. 나머지는 이어 붙여 빈 쪽이 생기지 않게 한다.
- const breaks=new Set(['admissions','questions'])
- return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>대륜고 학생 성장 전략 보고서${who?' · '+esc(who):''}</title><style>${REPORT_CSS}${PRINT_CSS}</style></head><body>
-<div class="rp-bar"><span>대륜고 학생 성장 전략 보고서 · 인쇄 창에서 ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</span><button type="button" onclick="window.print()">인쇄·PDF 저장</button></div>
-<header class="rp-head"><h1>대륜고 학생 성장 전략 보고서 <small style="font-size:11pt;font-weight:600;color:#475569">교사 상담용</small></h1>
+ const brief=!!options.brief
+ briefDoc=brief
+ let sections:ReportSection[]
+ try{sections=reportSections(s,'document')}finally{briefDoc=false}
+ // 표가 긴 진학 정보와 학생과 마주 앉아 쓰는 상담 질문지만 새 쪽에서 시작한다. 나머지는 이어 붙여 빈 쪽이 생기지 않게 한다. 요약판은 질문지만 새 쪽에 둔다.
+ const breaks=new Set(brief?['questions']:['admissions','questions'])
+ return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>대륜고 학생 성장 전략 보고서${brief?' 요약판':''}${who?' · '+esc(who):''}</title><style>${REPORT_CSS}${PRINT_CSS}</style></head><body>
+<div class="rp-bar"><span>대륜고 학생 성장 전략 보고서${brief?' 요약판':''} · 인쇄 창에서 ‘PDF로 저장’을 고르면 PDF 파일이 됩니다.</span><button type="button" onclick="window.print()">인쇄·PDF 저장</button></div>
+<header class="rp-head"><h1>대륜고 학생 성장 전략 보고서 <small style="font-size:11pt;font-weight:600;color:#475569">교사 상담용${brief?' · 요약판':''}</small></h1>
 <dl class="rp-meta">${meta.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${s.report.source==='self'?`<p class="rp-notice">${SELF_SOURCE_LINE}</p>`:''}</header>
 <main class="rr">${sections.map((sec,i)=>`<section class="rp-section${breaks.has(sec.id)?' rp-break':''}" id="${sec.id}"><h2><span>${i+1}</span>${sec.title}</h2>${sec.html}</section>`).join('')}</main>
 </body></html>`

@@ -161,7 +161,9 @@ function download(name:string,content:string,type:string){
  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove()
  setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
-const reportHtml=()=>buildReportHtml(current.value!,{showIdentity:showIdentity.value})
+// 요약판: 상담 자리에서 넘겨 보기 좋게 다섯 절만 싣는다.
+const briefReport=ref(false)
+const reportHtml=()=>buildReportHtml(current.value!,{showIdentity:showIdentity.value,brief:briefReport.value})
 // 학생용 가이드: 같은 분석 결과에서 학생에게 줄 내용만 골라 인쇄한다. 판정 표시와 진학 정보는 교사가 켰을 때만 넣는다.
 const guideLevels=ref(false),guideAdmissions=ref(false)
 const guideHtml=()=>buildStudentGuideHtml(current.value!,{showIdentity:showIdentity.value,showLevels:guideLevels.value,showAdmissions:guideAdmissions.value})
@@ -174,7 +176,7 @@ function openPrint(html:string){
 function printReport(){if(current.value)openPrint(reportHtml())}
 function printGuide(){if(current.value)openPrint(guideHtml())}
 function saveGuideFile(){if(current.value)download(fileStem(current.value)+'_학교생활종합가이드.html',guideHtml(),'text/html;charset=utf-8')}
-function saveReportFile(){if(current.value)download(fileStem(current.value)+'_보고서.html',reportHtml(),'text/html;charset=utf-8')}
+function saveReportFile(){if(current.value)download(fileStem(current.value)+(briefReport.value?'_보고서_요약판.html':'_보고서.html'),reportHtml(),'text/html;charset=utf-8')}
 function saveBackup(){if(current.value)download(fileStem(current.value)+'_백업.json',JSON.stringify(toFile(current.value),null,1),'application/json')}
 async function importBackup(event:Event){
  const input=event.target as HTMLInputElement;const file=input.files?.[0];input.value='';if(!file)return
@@ -298,7 +300,9 @@ async function removeAll(){
     <button class="secondary" @click="saveReportFile"><FileDown :size="17"/>보고서 파일 저장</button>
     <button class="secondary" @click="saveBackup"><Download :size="17"/>백업 파일 저장</button>
     <label class="check-label or-identity"><input v-model="showIdentity" type="checkbox">보고서에 이름·학번 표시</label>
+    <label class="check-label or-identity" title="한 장 요약, 학년별 흐름, 진학 정보 요약, 남은 학기 제안, 상담 질문지만 싣습니다."><input v-model="briefReport" type="checkbox">요약판으로 인쇄·저장</label>
    </div>
+   <p class="or-note or-printhint">요약판은 한 장 요약, 학년별 흐름, 진학 정보 요약, 남은 학기 제안, 상담 질문지만 싣습니다. 인쇄 창에서 ‘머리글과 바닥글’을 끄면 쪽 위아래의 날짜와 주소가 사라집니다.</p>
    <div class="or-toolbar or-guide" role="group" aria-label="학생용 학교생활종합 가이드">
     <strong><BookOpen :size="17"/>학생에게 줄 가이드</strong>
     <button class="secondary" @click="printGuide"><Printer :size="17"/>학생용 가이드 인쇄</button>
