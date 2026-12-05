@@ -9,6 +9,7 @@ import schoolLogo from './assets/school-logo.png'
 import mascot from './assets/daeryuni/face_smile.webp'
 import consultArt from './assets/daeryuni/pose_consult.webp'
 import OnlineRecordAnalysis from './components/OnlineRecordAnalysis.vue'
+import {currentOwner,RecordStore} from './lib/recordStore'
 import {fillStrategy,type StrategyDraft} from './lib/strategyDraft'
 import StrategyEditor from './components/StrategyEditor.vue'
 import StudentResult from './components/StudentResult.vue'
@@ -85,6 +86,8 @@ const strategyReadOnly=computed(()=>!teacher.value||Boolean(session.value?.confi
 const published=computed(()=>Boolean(session.value?.guidance))
 const visibleCases=computed(()=>cases.value.filter(c=>[c.student.student_number,c.student.name,...c.sessions.flatMap(s=>[s.topic,s.strategy?.target_major,s.strategy?.target_path])].join(' ').includes(search.value.trim())))
 const availableStudents=computed(()=>health.value?.students||[])
+// 교사가 직접 추가한 학생(계정 미연결)이면 마지막 전략을 지울 때 학생 등록도 지워진다.
+const actionStudentAdded=computed(()=>(availableStudents.value.find(student=>student.student_id===actionCase.value?.student.student_id)?.account_linked??actionCase.value?.student.account_linked)===false)
 const studentAccountLinked=computed(()=>(availableStudents.value.find(student=>student.student_id===draft.value?.student.student_id)?.account_linked??draft.value?.student.account_linked)!==false)
 const record=computed(()=>session.value?.record),analysis=computed(()=>session.value?.analysis)
 const preparationHash=ref('')
@@ -304,14 +307,19 @@ async function deleteSelectedCase(){
  if(!teacher.value||!actionCase.value||!actionLoaded.value||!deleteAcknowledged.value||busy.value)return
  const value=actionCase.value
  await execute('선택한 학생의 전략 기록을 삭제하고 있습니다.',async()=>{
-  await transport.value!.deleteCase(value)
+  const result=await transport.value!.deleteCase(value)
+  const studentRemoved=!!result&&result.student_removed===true
+  if(studentRemoved&&health.value?.students)health.value.students=health.value.students.filter(item=>item.student_id!==value.student.student_id)
+  // 이 브라우저에 보관된 그 전략(학생 등록까지 지웠으면 그 학번)의 학생부 분석도 지운다. 실패해도 서버 삭제는 끝난 것이다.
+  let analysesLeft=false
+  if(!localMode.value)try{const records=new RecordStore(currentOwner());for(const a of await records.list())if(a.caseId===value.id||(studentRemoved&&a.studentNumber===value.student.student_number))await records.remove(a.id)}catch{analysesLeft=true}
   cases.value=cases.value.filter(item=>item.id!==value.id)
   if(draft.value?.id===value.id){
    draft.value=null;savedStamp.value='';selectedSessionId.value='';aiDraft.value='';selectedPdf.value=null;pdfPassword.value='';evidenceId.value='';reviewAcknowledged.value=false;tab.value='understanding'
    if(cases.value.length)setCase(cases.value[0]!)
   }
   caseAction.value=null;actionCase.value=null;actionLoaded.value=false;deleteAcknowledged.value=false;conflict.value=false
-  notice.value=caseLabel(value)+' 학생의 전략 '+value.sessions.length+'회차와 관련 기록을 삭제했습니다.'
+  notice.value=caseLabel(value)+' 학생의 전략 '+value.sessions.length+'회차와 관련 기록을 삭제했습니다.'+(studentRemoved?' 학생 등록(학번·이름)도 함께 삭제했습니다.':'')+(analysesLeft?' 이 브라우저에 보관된 학생부 분석은 지우지 못했습니다. 학생부 분석 화면에서 삭제해 주세요.':'')
  })
  if(error.value){deleteAcknowledged.value=false;if(conflict.value)actionLoaded.value=false}
 }
@@ -654,7 +662,7 @@ onBeforeUnmount(()=>{clearTimeout(connectionTimer);clearTimeout(loginRefreshTime
 <input v-if="teacher" ref="jsonInput" class="hidden" type="file" accept=".json,application/json" @change="readImport">
 <input v-if="teacher&&localMode" ref="pdfInput" class="hidden" type="file" accept=".pdf,application/pdf" @change="choosePdf">
 
-<CaseActionsDialog v-if="caseAction&&actionCase&&teacher" :kind="caseAction" :value="actionCase" v-model:session-id="actionSessionId" :local="localMode" :busy="!!busy" :loaded="actionLoaded" :error="error" :conflict="conflict" :has-draft="actionHasDraft" v-model:acknowledged="deleteAcknowledged" @close="closeCaseAction" @reload="refreshActionCase" @download="downloadCaseFile" @draft-backup="exportJson" @delete="deleteSelectedCase"/>
+<CaseActionsDialog v-if="caseAction&&actionCase&&teacher" :kind="caseAction" :value="actionCase" v-model:session-id="actionSessionId" :local="localMode" :busy="!!busy" :loaded="actionLoaded" :error="error" :conflict="conflict" :has-draft="actionHasDraft" :student-added="actionStudentAdded" v-model:acknowledged="deleteAcknowledged" @close="closeCaseAction" @reload="refreshActionCase" @download="downloadCaseFile" @draft-backup="exportJson" @delete="deleteSelectedCase"/>
 
 <div v-if="newOpen" class="modal-backdrop" @click.self="!busy&&(newOpen=false)"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="new-title">
  <header><div><span class="eyebrow">새 전략</span><h2 id="new-title">학생 선택</h2></div><button class="icon-button" aria-label="닫기" :disabled="!!busy" @click="newOpen=false"><X :size="20"/></button></header>

@@ -15,7 +15,7 @@ const controller=new AbortController();let timer:ReturnType<typeof setTimeout>,a
 async function refresh(){
  if(checking.value||controller.signal.aborted)return
  checking.value=true
- try{const value=await interviewRequest<{jobs:Job[];checkpoints:SavedStep[]}>('/cases/'+encodeURIComponent(props.caseId)+'/jobs',props.token,undefined,AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]));jobs.value=value.jobs;saved.value=value.checkpoints;error.value='';const job=active.value;if(job&&!props.busy&&!props.dirty&&props.tracking!==job.id&&attempted!==job.id)recover(job)}
+ try{const value=await interviewRequest<{jobs:Job[];checkpoints:SavedStep[]}>('/cases/'+encodeURIComponent(props.caseId)+'/jobs',props.token,undefined,AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]));jobs.value=Array.isArray(value?.jobs)?value.jobs:[];saved.value=Array.isArray(value?.checkpoints)?value.checkpoints:[];error.value='';const job=active.value;if(job&&!props.busy&&!props.dirty&&props.tracking!==job.id&&attempted!==job.id)recover(job)}
  catch(e){if(!controller.signal.aborted)error.value=readableError(e)}
  finally{checking.value=false}
 }

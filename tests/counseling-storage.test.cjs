@@ -334,3 +334,51 @@ test('registration rechecks school approval when a conflicting write forces a re
  const f=fixture();f.store.beforeSet=async()=>{f.profiles.get(ids.teacher).approved=false;return {modified:false};};
  await assert.rejects(createStudent(f),code('ACCESS_DENIED'));assert.deepEqual((await f.adapter.readConfig()).data,f.config);
 });
+
+// ── 직접 추가한 학생: 마지막 전략을 지우면 학생 등록도 함께 지운다 ──
+const createInput={name:'합성 추가',student_number:'20101',academic_year:2026,school_stage:'high',grade:2};
+const create=(f,input=createInput,actor=ids.teacher)=>f.adapter.query('rpc/counseling_create_student',{method:'POST',data:{p_actor:actor,p_input:input}});
+const caseFor=(student,topic='합성 전략')=>{const c=C.newCase({student_id:student.student_id,name:student.name,student_number:student.student_number,academic_year:student.academic_year,school_stage:student.school_stage,grade:student.grade},{id:ids.teacher,display_name:'합성 교사'});c.sessions[0].topic=topic;return c;};
+const stored=f=>f.store.entries.get('configuration/v1').data;
+
+test('deleting the last strategy of a teacher-added student removes the roster entry and frees the number',async()=>{
+ const f=fixture(),student=await create(f),c=caseFor(student);await write(f,c);
+ assert.deepEqual(await remove(f,c),{deleted:true,id:c.id,student_removed:true});
+ const data=stored(f);
+ for(const key of ['students','numbers','assignments'])assert.ok(!data[key].some(row=>(row.id||row.student_id)===student.student_id),key);
+ assert.ok(data.students.some(s=>s.id===ids.student),'other students stay');
+ const text=JSON.stringify(data);assert.ok(!text.includes('합성 추가'));assert.ok(!text.includes('20101'));
+ assert.deepEqual(data.audit.filter(a=>a.action==='remove_student').map(a=>a.current_value),[{student_id:student.student_id}]);
+ assert.ok(![...f.store.entries.keys()].some(key=>key.startsWith(`student-cases/${student.student_id}/`)));
+ // 같은 학번을 다른 이름·학년으로 다시 등록할 수 있다.
+ const again=await create(f,{...createInput,name:'합성 재등록',grade:3});
+ assert.notEqual(again.student_id,student.student_id);assert.equal(again.student_number,'20101');
+});
+
+test('the roster entry stays while another strategy exists and goes with the last one',async()=>{
+ const f=fixture(),student=await create(f),first=caseFor(student,'첫 전략'),second=caseFor(student,'둘째 전략');await write(f,first);await write(f,second);
+ assert.deepEqual(await remove(f,first),{deleted:true,id:first.id});
+ assert.ok(stored(f).students.some(s=>s.id===student.student_id));
+ assert.deepEqual(await remove(f,second),{deleted:true,id:second.id,student_removed:true});
+ assert.ok(!stored(f).students.some(s=>s.id===student.student_id));
+});
+
+test('account-linked students and students shared with another teacher keep their roster entry',async()=>{
+ const linked=fixture(),c=sample();await write(linked,c);
+ assert.deepEqual(await remove(linked,c),{deleted:true,id:c.id});assert.ok(stored(linked).students.some(s=>s.id===ids.student));
+ const shared=fixture(),student=await create(shared),mine=caseFor(student);await write(shared,mine);
+ shared.profiles.set(ids.other,{id:ids.other,role:'교사',approved:true});
+ await admin(shared,{action:'assign',student_id:student.student_id,teacher_user_id:ids.other,active:true});
+ assert.deepEqual(await remove(shared,mine),{deleted:true,id:mine.id});
+ assert.ok(stored(shared).students.some(s=>s.id===student.student_id));assert.ok(stored(shared).numbers.some(n=>n.student_number==='20101'));
+});
+
+test('a failed roster removal can be finished by repeating the deletion',async()=>{
+ const f=fixture(),student=await create(f),c=caseFor(student);await write(f,c);
+ f.store.beforeSet=async(key,payload)=>key==='configuration/v1'&&!JSON.parse(payload).students.some(s=>s.id===student.student_id)?{modified:false}:null;
+ await assert.rejects(remove(f,c),code('REVISION_CONFLICT'));
+ assert.ok(stored(f).students.some(s=>s.id===student.student_id));assert.deepEqual(await get(f,c.id),[]);
+ f.store.beforeSet=null;
+ assert.deepEqual(await remove(f,c),{deleted:true,id:c.id,student_removed:true});
+ assert.ok(!stored(f).students.some(s=>s.id===student.student_id));
+});

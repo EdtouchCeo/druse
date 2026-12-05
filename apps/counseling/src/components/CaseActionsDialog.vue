@@ -4,7 +4,7 @@ import {Download,FileText,Trash2,X} from 'lucide-vue-next'
 import type {CounselingCase,ReportAudience} from '../lib/types'
 import {analysisReportIssue} from '../lib/reports'
 import {finalizationIssues} from '../lib/workflow'
-const props=defineProps<{kind:'download'|'delete';value:CounselingCase;sessionId:string;local:boolean;busy:boolean;loaded:boolean;error:string;conflict:boolean;hasDraft:boolean;acknowledged:boolean}>()
+const props=defineProps<{kind:'download'|'delete';value:CounselingCase;sessionId:string;local:boolean;busy:boolean;loaded:boolean;error:string;conflict:boolean;hasDraft:boolean;acknowledged:boolean;studentAdded?:boolean}>()
 const emit=defineEmits<{close:[];reload:[];download:[kind:ReportAudience|'backup'];draftBackup:[];delete:[];'update:sessionId':[value:string];'update:acknowledged':[value:boolean]}>()
 const session=computed(()=>props.value.sessions.find(item=>item.id===props.sessionId))
 const analysisIssue=computed(()=>analysisReportIssue(session.value))
@@ -31,7 +31,8 @@ const unavailable=computed(()=>props.busy||!props.loaded)
   <p>이 전략의 <strong>모든 회차와 상담·분석 기록</strong>, 수정 이력을 삭제합니다. 학생에게 안내한 전략도 함께 삭제됩니다.</p>
   <p class="inline-note warning">삭제한 기록은 되돌릴 수 없습니다. 필요하면 먼저 백업을 내려받으세요.</p>
   <button class="secondary" :disabled="unavailable" @click="emit('download','backup')"><Download :size="17"/>백업 다운로드</button>
-  <p class="help">학생 계정과 담당 배정은 유지됩니다. {{local?'PC에 보관된 원본 PDF와 이미 내려받은 파일은 별도로 남습니다.':'이미 내려받은 파일은 남습니다.'}}</p>
+  <p v-if="!local&&studentAdded" class="help">직접 추가한 학생은 남은 전략이 없으면 <strong>학생 등록(학번·이름)도 함께 삭제</strong>됩니다. 이 브라우저에 보관된 학생부 분석도 지웁니다. 이미 내려받은 파일은 남습니다.</p>
+  <p v-else class="help">학생 계정과 담당 배정은 유지됩니다. {{local?'PC에 보관된 원본 PDF와 이미 내려받은 파일은 별도로 남습니다.':'이미 내려받은 파일은 남습니다.'}}</p>
  </template>
  <div v-if="hasDraft" class="inline-note warning case-action-draft"><p>{{kind==='delete'?'현재 이 전략에 저장하지 않은 내용이 있습니다. 삭제하면 작성 중인 내용도 사라집니다.':'현재 이 전략에 저장하지 않은 내용이 있습니다. 위 파일에는 마지막으로 저장한 내용이 담깁니다.'}}</p><button class="secondary compact" :disabled="busy" @click="emit('draftBackup')">작성 중 내용 백업</button></div>
  <label v-if="kind==='delete'" class="check-label"><input :checked="acknowledged" type="checkbox" :disabled="unavailable" @change="emit('update:acknowledged',($event.target as HTMLInputElement).checked)">이 전략의 모든 회차와 상담·분석 기록을 삭제하겠습니다.</label>

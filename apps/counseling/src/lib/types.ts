@@ -33,7 +33,7 @@ export interface Transport {
   list(signal?:AbortSignal):Promise<CounselingCase[]>;get(id:string):Promise<CounselingCase>
   addStudent?(input:NewStudentInput):Promise<Student>
   create(student:Student,teacher:string):Promise<CounselingCase>;save(value:CounselingCase):Promise<CounselingCase>
-  deleteCase(value:CounselingCase):Promise<void>
+  deleteCase(value:CounselingCase):Promise<{student_removed?:boolean}|void>
   next(value:CounselingCase):Promise<CounselingCase>;importBackup(bundle:Backup):Promise<CounselingCase>
   exportBackup(id:string):Promise<Blob>;report(id:string,sessionId:string,audience?:ReportAudience):Promise<Blob>
   upload(value:CounselingCase,sessionId:string,file:File,password:string,signal?:AbortSignal):Promise<CounselingCase>

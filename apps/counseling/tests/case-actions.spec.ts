@@ -33,7 +33,7 @@ function casesForActions():CounselingCase[]{
 }
 
 /** Override case endpoints only; the shared fixture blocks all real external APIs. */
-async function actionApi(page:Page,options:{mode?:'local'|'online';role?:'teacher'|'student';values?:CounselingCase[]}={}){
+async function actionApi(page:Page,options:{mode?:'local'|'online';role?:'teacher'|'student';values?:CounselingCase[];studentRemoved?:boolean}={}){
  const mode=options.mode||'local',values=structuredClone(options.values||casesForActions())
  if(mode==='online')values.forEach(value=>{value.privacy='standard';value.sessions.forEach(session=>{session.record=null;session.analysis=null})})
  const api=await intuitiveApi(page,{mode,role:options.role,value:values[0]}),calls:UiCall[]=[]
@@ -50,7 +50,7 @@ async function actionApi(page:Page,options:{mode?:'local'|'online';role?:'teache
    if(state.deleteStatus)return json({error:{code:state.deleteStatus===409?'revision_conflict':'unavailable',message:'합성 서버 연결 오류'}},state.deleteStatus)
    if(body?.revision!==value.revision)return json({error:{code:'revision_conflict',message:'합성 버전 불일치'}},409)
    state.values=state.values.filter(item=>item.id!==id)
-   return json({deleted:true,id})
+   return json(options.studentRemoved?{deleted:true,id,student_removed:true}:{deleted:true,id})
   }
   if(method!=='GET')return json({error:{code:'unexpected_write',message:'저장 없이 대상을 처리해야 합니다.'}},400)
   if(url.pathname.endsWith('/export')||action==='export')return json({format:'daeryun-counseling',version:1,case:value})
@@ -215,4 +215,23 @@ test('mobile sidebar keeps each student action reachable and opens the matching 
  await page.screenshot({path:path.join(directory,'download-dialog-390.png'),fullPage:false})
  expect([...calls,...api.calls].every(call=>call.method==='GET')).toBe(true)
  expect(api.outside).toEqual([]);expect(api.pageErrors).toEqual([])
+})
+
+test('online deletion of a teacher-added student also removes the registration and says so',async({page})=>{
+ const values=casesForActions().slice(0,1);values[0]!.student.account_linked=false
+ const {api,calls}=await actionApi(page,{mode:'online',values,studentRemoved:true})
+ const target=card(page,'10101'),dialog=page.getByRole('dialog',{name:'전략 삭제 확인',exact:true})
+ await target.getByRole('button',{name:'10101 합성작성학생 삭제',exact:true}).click()
+ await expect(dialog).toContainText('학생 등록(학번·이름)도 함께 삭제')
+ await expect(dialog).not.toContainText('학생 계정과 담당 배정은 유지됩니다')
+ await dialog.getByLabel(acknowledgement,{exact:true}).check()
+ await dialog.getByRole('button',{name:'전략 삭제',exact:true}).click()
+ await expect(dialog).toHaveCount(0)
+ await expect(page.locator('.case-card')).toHaveCount(0)
+ await expect(page.getByText('학생 등록(학번·이름)도 함께 삭제했습니다.')).toBeVisible()
+ expect(calls.filter(call=>call.method==='DELETE')).toHaveLength(1)
+ // 지워진 학생은 '배정된 학생' 목록에서도 사라진다.
+ await page.getByRole('button',{name:'새 전략',exact:true}).click()
+ await expect(page.getByLabel('배정된 학생',{exact:true}).locator('option')).toHaveCount(0)
+ expect(api.pageErrors).toEqual([])
 })

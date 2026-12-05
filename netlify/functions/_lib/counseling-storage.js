@@ -229,7 +229,28 @@ function createAdapter(store,supabase){
    if(!await write(`cases/${p_id}/head`,deleted,previous.etag))conflict();
   }
   await purgeDeletedCase(p_id,studentId);
-  return {deleted:true,id:p_id};
+  return await removeCreatedStudent(p_actor,studentId)?{deleted:true,id:p_id,student_removed:true}:{deleted:true,id:p_id};
+ }
+ // When a teacher deletes the last strategy of a student they added by hand,
+ // the roster entry (name, number, assignment) goes with it so nothing about
+ // the student stays behind. Account-linked students, students another teacher
+ // is assigned to, and students with any remaining strategy are kept.
+ async function removeCreatedStudent(actor,studentId){
+  const result=await changeConfig(async data=>{
+   const student=data.students.find(s=>s.id===studentId);
+   if(!student||student.user_id!==null||student.created_by!==actor)return {unchanged:true,value:false};
+   if(data.assignments.some(a=>a.student_id===studentId&&a.teacher_user_id!==actor&&a.active===true))return {unchanged:true,value:false};
+   // Any discovery entry means another strategy exists or is being written.
+   for await(const page of store.list({prefix:`student-cases/${studentId}/`,paginate:true}))if(page.blobs.length)return {unchanged:true,value:false};
+   data.students=data.students.filter(s=>s.id!==studentId);
+   data.numbers=data.numbers.filter(n=>n.student_id!==studentId);
+   data.assignments=data.assignments.filter(a=>a.student_id!==studentId);
+   // The creation audit row held the name and number; keep only the id.
+   for(const row of data.audit)if(row.action==='create_student'&&row.current_value?.student_id===studentId)row.current_value={student_id:studentId};
+   data.audit.push({id:crypto.randomUUID(),actor_id:actor,target_user_id:null,action:'remove_student',previous:null,current_value:{student_id:studentId},created_at:now()});
+   return {removed:true};
+  });
+  return result?.removed===true;
  }
  async function purgeDeletedCase(id,studentId,budget){
   const prefix=`cases/${id}/versions/`;

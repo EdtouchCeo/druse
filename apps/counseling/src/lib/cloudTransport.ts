@@ -33,7 +33,7 @@ export class CloudTransport implements Transport {
  async addStudent(input:NewStudentInput){return(await this.request<{student:Student}>('counseling-students','POST',validateNewStudent(input))).student}
  async create(student:Student,teacher:string){return(await this.request<{case:CounselingCase}>(this.path(),'POST',{student:{student_id:student.student_id},teacher:{display_name:teacher}})).case}
  async save(value:CounselingCase){assertStandard(value);return(await this.request<{case:CounselingCase}>(this.path(value.id),'PUT',{case:value})).case}
- async deleteCase(value:CounselingCase){assertStandard(value);await this.request(this.path(value.id),'DELETE',{revision:value.revision})}
+ async deleteCase(value:CounselingCase){assertStandard(value);const result=await this.request<{student_removed?:boolean}|null>(this.path(value.id),'DELETE',{revision:value.revision});return {student_removed:result?.student_removed===true}}
  async next(value:CounselingCase){assertStandard(value);return(await this.request<{case:CounselingCase}>(this.path(value.id,'next'),'POST',{revision:value.revision})).case}
  async importBackup(bundle:Backup){assertStandard(bundle.case);return(await this.request<{case:CounselingCase}>(this.path(undefined,'import'),'POST',{bundle,student_id:bundle.case.student.student_id,student_confirmed:true})).case}
  private async blob(path:string){return(await this.authenticatedFetch(path)).blob()}
