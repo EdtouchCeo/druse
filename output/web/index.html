@@ -18495,6 +18495,27 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
     try { window.dispatchEvent(new Event('dr-auth-change')); } catch (e) {}
   }
 
+  // 로그인 전에 보던 메뉴 주소(#teacher/record-prompts 등)를 기억했다가 로그인 뒤에 그 메뉴로 돌려보낸다.
+  // 구글 로그인을 다녀오면 주소의 # 뒷부분이 사라지므로 같은 탭의 sessionStorage에 30분간만 둔다.
+  var LOGIN_HASH_KEY = 'dr_login_hash_v1';
+  var LOGIN_HASH_RE = /^#[a-z]+(\/[A-Za-z0-9-]+){0,2}$/;
+  function rememberLoginHash() {
+    try {
+      var h = window.location.hash || '';
+      if (h === '#login' || h === '#school' || !LOGIN_HASH_RE.test(h)) { sessionStorage.removeItem(LOGIN_HASH_KEY); return; }
+      sessionStorage.setItem(LOGIN_HASH_KEY, JSON.stringify({ hash: h, at: Date.now() }));
+    } catch (e) {}
+  }
+  function takeLoginHash() {
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(LOGIN_HASH_KEY));
+      sessionStorage.removeItem(LOGIN_HASH_KEY);
+      if (!saved || typeof saved.hash !== 'string' || !LOGIN_HASH_RE.test(saved.hash)) return null;
+      if (typeof saved.at !== 'number' || Date.now() < saved.at || Date.now() - saved.at > 30 * 60 * 1000) return null;
+      return saved.hash;
+    } catch (e) { return null; }
+  }
+
   window.startLogin = function () {
     var existing = getSession();
     if (existing) {
@@ -18502,6 +18523,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
       else applyAuth(existing);
       return;
     }
+    rememberLoginHash();
     var verifier = generateVerifier();
     localStorage.setItem('pkce_v', verifier);
     challengeFromVerifier(verifier).then(function(challenge) {
@@ -18629,7 +18651,11 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') jdClose();
 
   function finishLogin(session) {
     applyAuth(session);
-    if (!hasLoginReturn()) { gotoSchoolTab(); return; }
+    if (!hasLoginReturn()) {
+      var backTo = takeLoginHash();
+      if (backTo) { window.location.hash = backTo; return; }
+      gotoSchoolTab(); return;
+    }
     _returnLoginBusy = true;
     checkStrategyReturn(session, true).catch(function() {
       _returnLoginBusy = false;
