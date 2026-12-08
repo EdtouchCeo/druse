@@ -1,3 +1,8 @@
+---
+name: file-reader
+description: daeryun.life 매뉴얼 원본의 .docx·.pdf·.txt 파일과 URL을 읽고 텍스트를 추출한다. 대륜고사용설명서에서 입력 문서나 웹 자료를 읽거나 변환 전 내용을 추출할 때 반드시 이 스킬을 사용할 것.
+---
+
 # file-reader 스킬
 
 ## 역할

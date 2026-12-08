@@ -1,3 +1,8 @@
+---
+name: html-writer
+description: daeryun.life 단일 HTML 매뉴얼의 기존 탭 콘텐츠 백업·추출·재조립을 수행한다. output/web/index.html을 만들거나 갱신하고 teacher/student 탭 블록을 병합할 때 반드시 이 스킬을 사용할 것.
+---
+
 # html-writer 스킬
 
 ## 역할
