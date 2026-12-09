@@ -608,6 +608,18 @@
     .snu-tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
     .rules-tab-btn:focus-visible, .curr-tab-btn:focus-visible, .life-tab-btn:focus-visible, .sp-tab-btn:focus-visible,
     .univ-tab-btn:focus-visible, .univ-sub-tab-btn:focus-visible, .snu-tab-btn:focus-visible { outline: 3px solid #e8a020; outline-offset: 2px; }
+    /* 규정·기준의 가로 2줄 성취도·등급표: 휴대폰에서는 세로 2칸 표로 돌려 위에서 아래로 읽게 한다. */
+    @media (max-width: 600px) {
+      #sub-rules table.rules-hpair { display: flex; width: 100% !important; font-size: 0.92rem !important; }
+      #sub-rules table.rules-hpair thead, #sub-rules table.rules-hpair tbody { display: flex; flex: 1 1 0; min-width: 0; }
+      #sub-rules table.rules-hpair tbody { margin-left: -1px; }
+      #sub-rules table.rules-hpair tr { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+      #sub-rules table.rules-hpair th, #sub-rules table.rules-hpair td {
+        display: flex; align-items: center; justify-content: center; min-height: 40px; margin-top: -1px;
+        padding: 6px 10px !important; text-align: center; word-break: keep-all;
+      }
+      #sub-rules table.rules-hpair tr > :first-child { font-weight: 700; }
+    }
     /* 휴대폰: 2단계 묶음은 같은 폭 2칸으로 맞춰 줄이 들쭉날쭉하지 않게 한다. */
     @media (max-width: 480px) {
       .rules-tab-nav, .curr-tab-nav, .life-tab-nav, .sp-tab-nav, .univ-tab-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 6px; }
@@ -8335,7 +8347,7 @@ function switchRulesTab(id,btn){
         <p style="margin-bottom:14px; line-height:1.8;">과목 유형에 따라 성취도 평정 방식이 다릅니다. 분할 점수는 평가 시행 전에 학생·학부모에게 안내합니다.</p>
 
         <strong style="font-size:0.93rem;">① 공통과목 (성취율 기준)</strong>
-        <table style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
+        <table class="rules-hpair" style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
           <thead><tr style="background:#dbeafe;">
             <th style="padding:7px; border:1px solid #bfdbfe;">성취율</th>
             <th style="padding:7px; border:1px solid #bfdbfe;">90% 이상</th>
@@ -8356,7 +8368,7 @@ function switchRulesTab(id,btn){
         <p style="font-size:0.82rem; color:#6b7280; margin-bottom:16px;">※ 성취율 40% 미만인 학생 중 최소 성취수준 보장 지도 이수 시 E 부여</p>
 
         <strong style="font-size:0.93rem;">② 과학탐구 실험 (원점수 기준)</strong>
-        <table style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
+        <table class="rules-hpair" style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
           <thead><tr style="background:#dcfce7;">
             <th style="padding:7px; border:1px solid #bbf7d0;">성취율(원점수)</th>
             <th style="padding:7px; border:1px solid #bbf7d0;">80% 이상</th>
@@ -8372,7 +8384,7 @@ function switchRulesTab(id,btn){
         </table>
 
         <strong style="font-size:0.93rem;">③ 선택과목 — 일반 선택·진로 선택·융합 선택 (성취율 기준)</strong>
-        <table style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
+        <table class="rules-hpair" style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
           <thead><tr style="background:#fef3c7;">
             <th style="padding:7px; border:1px solid #fde68a;">성취율</th>
             <th style="padding:7px; border:1px solid #fde68a;">90% 이상</th>
@@ -8392,7 +8404,7 @@ function switchRulesTab(id,btn){
         </table>
 
         <strong style="font-size:0.93rem;">④ 체육·예술 교과(군) 과목 (원점수 기준)</strong>
-        <table style="width:100%; border-collapse:collapse; margin:8px 0 4px; font-size:0.87rem; text-align:center;">
+        <table class="rules-hpair" style="width:100%; border-collapse:collapse; margin:8px 0 4px; font-size:0.87rem; text-align:center;">
           <thead><tr style="background:#fce7f3;">
             <th style="padding:7px; border:1px solid #f9a8d4;">성취율(원점수)</th>
             <th style="padding:7px; border:1px solid #f9a8d4;">80% 이상</th>
@@ -8415,7 +8427,7 @@ function switchRulesTab(id,btn){
       <h3 style="font-size:1.0rem;font-weight:700;color:var(--primary);margin:24px 0 12px;padding-bottom:6px;border-bottom:2px solid #e5e7eb;">📊 성취도 평정 — 3학년</h3>
       <div style="margin-bottom:24px;">
         <strong style="font-size:0.93rem;">① 공통과목·일반 선택과목 (성취율 기준)</strong>
-        <table style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
+        <table class="rules-hpair" style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
           <thead><tr style="background:#dbeafe;">
             <th style="padding:7px; border:1px solid #bfdbfe;">성취율</th>
             <th style="padding:7px; border:1px solid #bfdbfe;">90% 이상</th>
@@ -8435,7 +8447,7 @@ function switchRulesTab(id,btn){
         </table>
 
         <strong style="font-size:0.93rem;">② 원점수 적용 과목 (A·B·C 3단계)</strong>
-        <table style="width:100%; border-collapse:collapse; margin:8px 0 10px; font-size:0.87rem; text-align:center;">
+        <table class="rules-hpair" style="width:100%; border-collapse:collapse; margin:8px 0 10px; font-size:0.87rem; text-align:center;">
           <thead><tr style="background:#dcfce7;">
             <th style="padding:7px; border:1px solid #bbf7d0;">성취율(원점수)</th>
             <th style="padding:7px; border:1px solid #bbf7d0;">80% 이상</th>
@@ -8460,7 +8472,7 @@ function switchRulesTab(id,btn){
         <p style="margin-bottom:12px; line-height:1.8;">석차는 매 학기 과목별 환산 점수 합계로 산출합니다. 동점자 발생 시 모두에게 최상위 석차를 부여하고 괄호 안에 동점자 수를 병기합니다.</p>
 
         <strong style="font-size:0.93rem;">1·2학년 — 5등급제</strong>
-        <table style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
+        <table class="rules-hpair" style="width:100%; border-collapse:collapse; margin:8px 0 16px; font-size:0.87rem; text-align:center;">
           <thead><tr style="background:#ede9fe;">
             <th style="padding:7px; border:1px solid #c4b5fd;">석차등급</th>
             <th style="padding:7px; border:1px solid #c4b5fd;">1등급</th>
@@ -8480,7 +8492,7 @@ function switchRulesTab(id,btn){
         </table>
 
         <strong style="font-size:0.93rem;">3학년 — 9등급제</strong>
-        <table style="width:100%; border-collapse:collapse; margin:8px 0 4px; font-size:0.82rem; text-align:center;">
+        <table class="rules-hpair" style="width:100%; border-collapse:collapse; margin:8px 0 4px; font-size:0.82rem; text-align:center;">
           <thead><tr style="background:#fef3c7;">
             <th style="padding:6px 4px; border:1px solid #fde68a;">등급</th>
             <th style="padding:6px 4px; border:1px solid #fde68a;">1</th>
