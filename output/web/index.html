@@ -573,6 +573,46 @@
     @media (max-width: 480px) {
       #tab-student > .sub-nav .sub-nav-btn { min-height: 44px; padding: 8px 6px; font-size: 0.88rem; gap: 4px; }
     }
+    /* 학생·학부모 안내 분류 안의 메뉴 단계(모든 분류 공통).
+       2단계 묶음: 옅은 상자 안의 칩, 선택은 흰 바탕 + 남색 테두리 / 3단계: 남색 밑줄 탭 / 4단계: 작은 알약, 선택은 남색 채움 */
+    .rules-tab-nav, .curr-tab-nav, .life-tab-nav, .sp-tab-nav, .univ-tab-nav {
+      display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; padding: 8px;
+      border: 1px solid #dde6f2; border-radius: 12px; background: #f1f5fb;
+    }
+    .rules-tab-btn, .curr-tab-btn, .life-tab-btn, .sp-tab-btn, .univ-tab-btn {
+      min-height: 44px; padding: 8px 16px; border: 1px solid transparent; border-radius: 8px; background: transparent;
+      font-family: inherit; font-size: 0.95rem; font-weight: 600; line-height: 1.4; color: #475569; cursor: pointer;
+      word-break: keep-all; transition: background .15s, border-color .15s, color .15s;
+    }
+    .rules-tab-btn:hover, .curr-tab-btn:hover, .life-tab-btn:hover, .sp-tab-btn:hover, .univ-tab-btn:hover {
+      background: #fff; border-color: #cbd5e1; color: var(--text);
+    }
+    .rules-tab-btn.active, .curr-tab-btn.active, .life-tab-btn.active, .sp-tab-btn.active, .univ-tab-btn.active {
+      background: #fff; border-color: var(--primary); color: var(--primary); font-weight: 700; box-shadow: 0 1px 2px rgba(15,31,61,.08);
+    }
+    .univ-sub-tab-nav { display: flex; flex-wrap: wrap; gap: 0 2px; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; }
+    .univ-sub-tab-btn {
+      min-height: 44px; padding: 8px 14px; border: none; border-bottom: 3px solid transparent; margin-bottom: -1px; background: transparent;
+      font-family: inherit; font-size: 0.95rem; font-weight: 600; color: #64748b; cursor: pointer; word-break: keep-all;
+      transition: color .15s, border-color .15s;
+    }
+    .univ-sub-tab-btn:hover { color: var(--text); }
+    .univ-sub-tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+    .snu-tab-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 20px; }
+    .snu-tab-btn {
+      min-height: 40px; padding: 6px 14px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff;
+      font-family: inherit; font-size: 0.9rem; font-weight: 600; color: #475569; cursor: pointer; word-break: keep-all;
+      transition: background .15s, border-color .15s, color .15s;
+    }
+    .snu-tab-btn:hover { border-color: #94a3b8; color: var(--text); }
+    .snu-tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .rules-tab-btn:focus-visible, .curr-tab-btn:focus-visible, .life-tab-btn:focus-visible, .sp-tab-btn:focus-visible,
+    .univ-tab-btn:focus-visible, .univ-sub-tab-btn:focus-visible, .snu-tab-btn:focus-visible { outline: 3px solid #e8a020; outline-offset: 2px; }
+    /* 휴대폰: 2단계 묶음은 같은 폭 2칸으로 맞춰 줄이 들쭉날쭉하지 않게 한다. */
+    @media (max-width: 480px) {
+      .rules-tab-nav, .curr-tab-nav, .life-tab-nav, .sp-tab-nav, .univ-tab-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 6px; }
+      .rules-tab-btn, .curr-tab-btn, .life-tab-btn, .sp-tab-btn, .univ-tab-btn { min-width: 0; padding: 8px 10px; font-size: 0.9rem; text-align: left; }
+    }
     @media (max-width: 640px) {
       .cat-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
       .cat-nav::-webkit-scrollbar { display: none; }
@@ -8218,9 +8258,6 @@
 <!-- 1. 규정·기준 -->
 <div class="sub-panel active" id="sub-rules">
 <style>
-.rules-tab-nav{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
-.rules-tab-btn{padding:9px 18px;border:2px solid #e5e7eb;background:#fff;border-radius:8px;font-size:0.87rem;font-weight:600;color:#6b7280;cursor:pointer;transition:all .2s;}
-.rules-tab-btn.active{background:#0f766e;border-color:#0f766e;color:#fff;}
 .rules-tab-panel{display:none;}
 .rules-tab-panel.active{display:block;}
 </style>
@@ -9186,9 +9223,6 @@ function switchRulesTab(id,btn){
 <div class="sub-panel" id="sub-life">
 
 <style>
-.life-tab-nav{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
-.life-tab-btn{padding:9px 18px;border:2px solid #e5e7eb;background:#fff;border-radius:8px;font-size:0.87rem;font-weight:600;color:#6b7280;cursor:pointer;transition:all .2s;}
-.life-tab-btn.active{background:#1d4ed8;border-color:#1d4ed8;color:#fff;}
 .life-tab-panel{display:none;}
 .life-tab-panel.active{display:block;}
 </style>
@@ -9725,9 +9759,6 @@ function switchLifeTab(id,btn){
 <!-- 3. 과목 선택 -->
 <div class="sub-panel" id="sub-subject">
 <style>
-.curr-tab-nav{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
-.curr-tab-btn{padding:9px 20px;border:2px solid #e5e7eb;background:#fff;border-radius:8px;font-size:0.9rem;font-weight:600;color:#6b7280;cursor:pointer;transition:all .2s;}
-.curr-tab-btn.active{background:#2563eb;border-color:#2563eb;color:#fff;}
 .curr-tab-panel{display:none;}
 .curr-tab-panel.active{display:block;}
 </style>
@@ -10923,25 +10954,10 @@ function switchCurrTab(id,btn){
   <h2 class="section-title">🎓 진학 정보</h2>
 
 <style>
-/* 2단계(진학 정보 안의 묶음): 옅은 상자 안의 칩, 선택은 흰 바탕 + 남색 테두리. 1단계(남색 채움)와 구분한다. */
-.univ-tab-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 24px;padding:8px;border:1px solid #dde6f2;border-radius:12px;background:#f1f5fb;}
-.univ-tab-btn{min-height:44px;padding:8px 16px;border:1px solid transparent;background:transparent;border-radius:8px;font-family:inherit;font-size:0.95rem;font-weight:600;color:#475569;cursor:pointer;transition:background .15s,border-color .15s,color .15s;word-break:keep-all;}
-.univ-tab-btn:hover{background:#fff;border-color:#cbd5e1;color:var(--text);}
-.univ-tab-btn.active{background:#fff;border-color:var(--primary);color:var(--primary);font-weight:700;box-shadow:0 1px 2px rgba(15,31,61,.08);}
-.univ-tab-btn:focus-visible,.univ-sub-tab-btn:focus-visible{outline:3px solid #e8a020;outline-offset:2px;}
 .univ-tab-panel{display:none;}
 .univ-tab-panel.active{display:block;}
-/* 3단계(학교별·항목별): 밑줄 탭. 아이콘 없이 글자만 두어 한 줄에 읽히게 한다. */
-.univ-sub-tab-nav{display:flex;flex-wrap:wrap;gap:0 2px;margin-bottom:20px;border-bottom:1px solid #e2e8f0;}
-.univ-sub-tab-btn{min-height:44px;padding:8px 14px;border:none;background:transparent;font-family:inherit;font-size:0.95rem;font-weight:600;color:#64748b;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;transition:color .15s,border-color .15s;word-break:keep-all;}
-.univ-sub-tab-btn:hover{color:var(--text);}
-.univ-sub-tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:700;}
 .univ-sub-tab-panel{display:none;}
 .univ-sub-tab-panel.active{display:block;}
-.snu-tab-nav{display:flex;gap:6px;margin:8px 0 18px;flex-wrap:wrap;}
-.snu-tab-btn{padding:6px 14px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:20px;font-size:0.82rem;font-weight:600;color:#475569;cursor:pointer;transition:all .2s;}
-.snu-tab-btn:hover{background:#e2e8f0;}
-.snu-tab-btn.active{background:#1e3a8a;border-color:#1e3a8a;color:#fff;}
 .snu-tab-panel{display:none;}
 .snu-tab-panel.active{display:block;}
 </style>
@@ -11598,8 +11614,8 @@ function switchSnuTab(id,btn){
   <div class="univ-sub-tab-panel" id="uni27-snu">
 
     <div class="snu-tab-nav">
-      <button class="snu-tab-btn active" onclick="switchSnuTab('snu-admissions',this)">📋 입학전형</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('snu-jongha',this)">📘 학생부종합전형</button>
+      <button class="snu-tab-btn active" onclick="switchSnuTab('snu-admissions',this)">입학전형</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('snu-jongha',this)">학생부종합전형</button>
     </div>
 
     <div class="snu-tab-panel active" id="snu-admissions">
@@ -13076,23 +13092,23 @@ function switchSnuTab(id,btn){
     </div>
 
     <div class="snu-tab-nav" style="margin-top:24px;">
-      <button class="snu-tab-btn active" onclick="switchSnuTab('u28-snu',this)">🎓 서울대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-ku',this)">🎓 고려대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-yu',this)">🎓 연세대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-hyu',this)">🎓 한양대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-skku',this)">🎓 성균관대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-sg',this)">🎓 서강대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-cau',this)">🎓 중앙대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-khu',this)">🎓 경희대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-hufs',this)">🎓 한국외대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-dgu',this)">🎓 동국대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-knu',this)">🏫 경북대</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-kaist',this)">🔬 KAIST</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-postech',this)">🔬 포스텍</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-gist',this)">🔬 GIST</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-dgist',this)">🔬 DGIST</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-unist',this)">🔬 UNIST</button>
-      <button class="snu-tab-btn" onclick="switchSnuTab('u28-kentech',this)">🔬 켄텍</button>
+      <button class="snu-tab-btn active" onclick="switchSnuTab('u28-snu',this)">서울대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-ku',this)">고려대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-yu',this)">연세대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-hyu',this)">한양대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-skku',this)">성균관대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-sg',this)">서강대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-cau',this)">중앙대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-khu',this)">경희대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-hufs',this)">한국외대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-dgu',this)">동국대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-knu',this)">경북대</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-kaist',this)">KAIST</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-postech',this)">포스텍</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-gist',this)">GIST</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-dgist',this)">DGIST</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-unist',this)">UNIST</button>
+      <button class="snu-tab-btn" onclick="switchSnuTab('u28-kentech',this)">켄텍</button>
     </div>
 
     <div class="snu-tab-panel active" id="u28-snu">
@@ -14235,9 +14251,6 @@ function switchSnuTab(id,btn){
 <!-- 5. 특색활동 -->
 <div class="sub-panel" id="sub-special">
 <style>
-.sp-tab-nav{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
-.sp-tab-btn{padding:9px 18px;border:2px solid #e5e7eb;background:#fff;border-radius:8px;font-size:0.87rem;font-weight:600;color:#6b7280;cursor:pointer;transition:all .2s;}
-.sp-tab-btn.active{background:#7c3aed;border-color:#7c3aed;color:#fff;}
 .sp-tab-panel{display:none;}
 .sp-tab-panel.active{display:block;}
 </style>
